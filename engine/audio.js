@@ -296,8 +296,27 @@ export const SFX = {
   bird(ctx, out, w) { for (let i = 0; i < 3; i++) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(3200, w + i * 0.12); o.frequency.exponentialRampToValueAtTime(4800, w + i * 0.12 + 0.06); env(g, w + i * 0.12, 0.005, 0.02, 0.06); o.connect(g).connect(out); o.start(w + i * 0.12); o.stop(w + i * 0.12 + 0.1); } },
 };
 
+Object.assign(SFX, {
+  engine(ctx, out, w, dur = 3) { // engine rumble that winds down as the car stops
+    const o = ctx.createOscillator(), o2 = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o2.type = 'square';
+    o.frequency.setValueAtTime(62, w); o.frequency.linearRampToValueAtTime(38, w + dur); o2.frequency.setValueAtTime(31, w); o2.frequency.linearRampToValueAtTime(19, w + dur);
+    lp.type = 'lowpass'; lp.frequency.value = 260; g.gain.setValueAtTime(0.0001, w); g.gain.linearRampToValueAtTime(0.09, w + 0.3); g.gain.setValueAtTime(0.09, w + dur * 0.7); g.gain.linearRampToValueAtTime(0.0001, w + dur + 0.4);
+    o.connect(lp); o2.connect(lp); lp.connect(g).connect(out); o.start(w); o2.start(w); o.stop(w + dur + 0.5); o2.stop(w + dur + 0.5);
+    const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g2 = ctx.createGain(); n.buffer = noiseBuf(ctx); n.loop = true; bp.type = 'bandpass'; bp.frequency.value = 500; bp.Q.value = 0.7;
+    g2.gain.setValueAtTime(0.0001, w); g2.gain.linearRampToValueAtTime(0.05, w + 0.3); g2.gain.linearRampToValueAtTime(0.0001, w + dur); n.connect(bp).connect(g2).connect(out); n.start(w); n.stop(w + dur + 0.1);
+  },
+  cardoor(ctx, out, w) { I.thump(ctx, out, w, 0.55, 70); const n = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf(ctx); lp.type = 'lowpass'; lp.frequency.value = 1400; env(g, w, 0.002, 0.3, 0.12); n.connect(lp).connect(g).connect(out); n.start(w); n.stop(w + 0.25); I.snap(ctx, out, w + 0.03, 0.06); },
+  crickets(ctx, out, w, dur = 4) { const r = rng(11); for (let t = 0; t < dur; t += 0.42 + r() * 0.3) for (let k = 0; k < 3; k++) { const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.value = 4300 + r() * 300; env(g, w + t + k * 0.045, 0.004, 0.012, 0.03); o.connect(g).connect(out); o.start(w + t + k * 0.045); o.stop(w + t + k * 0.045 + 0.06); } },
+  dog(ctx, out, w) { for (const d of [0, 0.32]) { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.setValueAtTime(420, w + d); o.frequency.exponentialRampToValueAtTime(230, w + d + 0.12); lp.type = 'lowpass'; lp.frequency.value = 1500; env(g, w + d, 0.005, 0.03, 0.12); o.connect(lp).connect(g).connect(out); o.start(w + d); o.stop(w + d + 0.2); } },
+  paper(ctx, out, w) { const n = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf(ctx); hp.type = 'highpass'; hp.frequency.value = 2500; g.gain.setValueAtTime(0.0001, w); const r = rng(4); for (let t = 0; t < 0.35; t += 0.03) g.gain.linearRampToValueAtTime(0.02 + r() * 0.06, w + t); g.gain.linearRampToValueAtTime(0.0001, w + 0.4); n.connect(hp).connect(g).connect(out); n.start(w); n.stop(w + 0.45); },
+  sip(ctx, out, w) { const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf(ctx); bp.type = 'bandpass'; bp.frequency.setValueAtTime(900, w); bp.frequency.linearRampToValueAtTime(1600, w + 0.3); bp.Q.value = 4; env(g, w, 0.05, 0.05, 0.25); n.connect(bp).connect(g).connect(out); n.start(w); n.stop(w + 0.4); },
+  brake(ctx, out, w) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'sine'; o.frequency.setValueAtTime(2300, w); o.frequency.linearRampToValueAtTime(2050, w + 0.35); env(g, w, 0.04, 0.012, 0.3); o.connect(g).connect(out); o.start(w); o.stop(w + 0.45); },
+  pillow(ctx, out, w) { const n = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf(ctx); lp.type = 'lowpass'; lp.frequency.value = 600; env(g, w, 0.01, 0.25, 0.2); n.connect(lp).connect(g).connect(out); n.start(w); n.stop(w + 0.3); },
+});
+
 const AMB = {
-  night: { lp: 330, gain: 0.12 }, office: { lp: 500, gain: 0.05 }, showroom: { lp: 900, gain: 0.05 }, street: { lp: 260, gain: 0.12 }, car: { lp: 180, gain: 0.08 },
+  night: { lp: 220, gain: 0.05 }, living: { lp: 400, gain: 0.03 },
+  office: { lp: 500, gain: 0.05 }, showroom: { lp: 900, gain: 0.05 }, street: { lp: 260, gain: 0.12 }, car: { lp: 180, gain: 0.08 },
 };
 
 // voice envelope (for lip-sync), 60 samples per second
