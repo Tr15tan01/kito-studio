@@ -378,7 +378,7 @@ export function scheduleAll(ctx, ep, voices, from = 0, at = ctx.currentTime + 0.
     music.gain.setTargetAtTime(mvol, S(Math.max(from, b + 0.05)), 0.25);
   }
   // external music files (episode `tracks`): mixed on the music bus (ducked under voices), optionally replacing the score
-  for (const tr of ep.tracks ?? []) {
+  for (const tr of ep.musicTracks ?? []) {
     const buf = ep.trackBufsFor?.(ctx)?.[tr.file] ?? ep.trackBufs?.[tr.file]; if (!buf) continue;
     const t0 = tr.at ?? ep.shotT?.[tr.from] ?? 0, off = tr.offset ?? 0;
     const t1 = Math.min(dur, tr.to !== undefined ? (typeof tr.to === 'number' ? tr.to : ep.shotT?.[tr.to] ?? dur) : t0 + (tr.dur ?? buf.duration - off));

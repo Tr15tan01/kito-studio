@@ -40,7 +40,7 @@ export function fitShots(ep, durs, gap = 0.15) {
 }
 
 export function compile(ep) {
-  const out = { ...ep, shots: [], lines: [], sfx: [], music: [], cards: [], props: [], tracks: {} };
+  const out = { ...ep, shots: [], lines: [], sfx: [], music: [], cards: [], props: [], tracks: {}, musicTracks: ep.tracks ?? [] };
   let t = 0;
   for (const s of ep.shots) {
     const shot = { ...s, t }; out.shots.push(shot); if (s.id) (out.shotT ??= {})[s.id] = t;
