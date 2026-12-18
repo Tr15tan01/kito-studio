@@ -30,23 +30,23 @@ export const POSES2D = {
   phoneLap: { ra1: 8, ra2: -60, la1: 18, la2: -118, phone: 1, phoneFace: 1 },
   forehead: { ra1: 120, ra2: -110, la1: 14, la2: -85 },
   // English After Dark
-  pocket: { ra1: 6, ra2: -48, la1: 6, la2: -48, pocket: 1 },
-  pocketCup: { ra1: 6, ra2: -48, la1: 14, la2: -128, pocket: 1, cup: 1 },
+  pocket: { ra1: 9, ra2: -84, la1: 9, la2: -84, pocket: 1 },
+  pocketCup: { ra1: 9, ra2: -84, la1: 14, la2: -128, pocket: 1, cup: 1 },
   holdCup: { ra1: 8, ra2: 4, la1: 14, la2: -128, cup: 1 },
   holdCupR: { ra1: 14, ra2: -128, la1: 8, la2: 4, cupR: 1 },
   giveCup: { ra1: 8, ra2: 4, la1: 62, la2: 78, cup: 1 },
-  stopHand: { ra1: 84, ra2: 176, la1: 6, la2: -48, palm: 1, pocket: 0.6 },
+  stopHand: { ra1: 84, ra2: 176, la1: 9, la2: -84, palm: 1, pocket: 0.6 },
   film: { ra1: 34, ra2: -168, la1: 12, la2: -110, phone: 1, phoneFace: 1 },
   filmCup: { ra1: 34, ra2: -168, la1: 14, la2: -128, phone: 1, phoneFace: 1, cup: 1 },
-  straps: { ra1: 10, ra2: -14, la1: 10, la2: -14 },
+  straps: { ra1: 28, ra2: -123, la1: 28, la2: -123 },
   trolley: { ra1: 8, ra2: 4, la1: 26, la2: 22, trolley: 1 },
   fixScarf: { ra1: 150, ra2: -160, la1: 26, la2: 22, trolley: 1 },
   throwHands: { sit: 1, ra1: 120, ra2: 165, la1: 120, la2: 165 },
   yell: { sit: 1, ra1: 18, ra2: -118, la1: 95, la2: 150 },
   honk: { sit: 1, ra1: 18, ra2: -95, la1: 18, la2: -95, fist: 0 },
   sitPhone: { sit: 1, ra1: 10, ra2: -140, la1: 12, la2: -70, phone: 1, phoneFace: 0 },
-  giveCupR: { ra1: 62, ra2: 78, la1: 6, la2: -48, cupR: 1, pocket: 1 },
-  touchEar: { ra1: 6, ra2: -48, la1: 150, la2: -170, pocket: 1, cup: 0 },
+  giveCupR: { ra1: 62, ra2: 78, la1: 9, la2: -84, cupR: 1, pocket: 1 },
+  touchEar: { ra1: 9, ra2: -84, la1: 150, la2: -170, pocket: 1, cup: 0 },
   sitPhoneB: { sit: 1, ra1: 10, ra2: -140, la1: 12, la2: -70, phone: 1, phoneFace: 0 },
   // Sleep On It
   armsCrossed: { ra1: 12, ra2: -112, la1: 12, la2: -118 },
@@ -68,6 +68,12 @@ export function strideOf(spec, v, run = 0, slow = 1) {
 }
 export const DEF2D = { slow: 1, walk: 0, nudge: 0, ra1: 8, ra2: 4, la1: 8, la2: 4, phone: 0, phoneFace: 0, papers: 0, fist: 0, sweat: 0, sparkle: 0, cup: 0, cupR: 0, palm: 0, pocket: 0, trolley: 0, cupDrain: 0, bud: 1, hidden: 0, run: 0, mug: 0, pillow: 0, blanket: 0, brow1: 0, eyeL: 1, eyeR: 1, speak: 0, page: 0 };
 
+// darken (k < 0) or lighten (k > 0) a '#rrggbb' colour
+const shadeHex = (c, k) => {
+  if (!/^#[0-9a-f]{6}$/i.test(c) || !k) return c;
+  const n = parseInt(c.slice(1), 16), f = v => Math.round(k < 0 ? v * (1 + k) : v + (255 - v) * k);
+  return '#' + [n >> 16, (n >> 8) & 255, n & 255].map(v => f(v).toString(16).padStart(2, '0')).join('');
+};
 export class Toon {
   constructor(spec) {
     this.spec = spec; this.name = spec.name; this.isToon = true; this.S = spec.scale ?? 1;
@@ -196,7 +202,8 @@ export class Toon {
     const gait = u => { // u in [0,1): 0 = heel strike. Returns foot offset (fx forward, fy up), foot roll (+ = toe up) and heel lift
       if (u < beta) { const q = u / beta; const roll = q < 0.14 ? 0.28 * (1 - q / 0.14) * (1 - rn) : q > 0.66 ? -0.75 * Math.pow((q - 0.66) / 0.34, 1.4) : 0; return [ex * (1 - 2 * q), 0, roll * mv]; }
       const q = (u - beta) / (1 - beta), e = 0.5 - 0.5 * Math.cos(Math.PI * q);
-      const hw = 0.075 + 0.2 * rn, fy = hw * Math.pow(Math.sin(Math.PI * Math.pow(q, 0.75 - 0.25 * rn)), 1.2);
+      // the ankle rises early in the swing (knee flexed, shin trailing) and then the leg reaches out straight for the heel strike
+      const hw = 0.15 + 0.13 * rn, fy = hw * Math.pow(Math.sin(Math.PI * Math.pow(q, 0.6 - 0.1 * rn)), 1.25);
       return [-ex + 2 * ex * e, fy * mv, (-0.6 * (1 - q) + 0.25 * q * q) * mv];
     };
     // pelvis: walking is lowest at heel strike and highest over the stance foot; running is highest in flight
@@ -219,7 +226,8 @@ export class Toon {
     const seg = (A, B, w, c) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(X(A[0]), Y(A[1])); x.lineTo(X(B[0]), Y(B[1])); x.stroke(); };
     const legs = [];
     for (const sx of [-1, 1]) {
-      const u = ((cyc + (sx > 0 ? 0 : 0.5)) % 1 + 1) % 1, Hp = [sx * 0.088 + sway, hipY + 0.02];
+      // seen from the side both hips sit at the same spot, so the legs make an inverted V instead of crossing like scissors
+      const u = ((cyc + (sx > 0 ? 0 : 0.5)) % 1 + 1) % 1, Hp = [sx * 0.088 * (1 - 0.8 * L * mv) + sway, hipY + 0.02];
       let K, A, rot = 0;
       if (sit > 0.5) { K = [sx * 0.15, hipY - 0.1]; A = [sx * 0.17, 0.08]; }
       else {
@@ -228,7 +236,7 @@ export class Toon {
         // the ankle rises when the heel peels off (the toe stays on the ground); front view: the lifted foot also drops a little lower on screen (it comes toward us)
         const heel = roll < 0 && fy === 0 ? 0.12 * Math.sin(-roll) : 0;
         const idleBend = sx > 0 ? idle * 0.03 * (0.5 + 0.5 * Math.sin(t * 0.9 + this.ph[1])) : 0;
-        A = [Hp[0] + dir * L * fx + (1 - L) * sx * 0.012 * mv, 0.075 + fy * (0.75 + 0.25 * L) + (1 - L) * Math.max(0, fx) * 0.05 + heel + idleBend];
+        A = [Hp[0] + dir * L * fx + (1 - L) * sx * 0.012 * mv, 0.075 + fy * (0.4 + 0.6 * L) + (1 - L) * Math.max(0, fx) * 0.05 + heel + idleBend];
         // two-bone IK: the knee bends forward (toward dir) in side view; head-on it just foreshortens
         let dx = A[0] - Hp[0], dy = A[1] - Hp[1], d = Math.hypot(dx, dy); const dm = (lt + ls) * 0.999;
         if (d > dm) { A = [Hp[0] + dx / d * dm, Hp[1] + dy / d * dm]; dx = A[0] - Hp[0]; dy = A[1] - Hp[1]; d = dm; }
@@ -241,9 +249,11 @@ export class Toon {
     // the far leg first (it is behind the near one in side view)
     legs.sort((a, b) => (L > 0.35 ? (a.sx * dir) - (b.sx * dir) : 0));
     const stick = (s.limbs ?? 'stick') === 'stick';   // 'stick': thin stick limbs + a sleeve stub (Kito series); 'full': trousers and full sleeves (After Dark)
-    for (const g of legs) {
+    const farCol = shadeHex(legCol, -0.28 * clamp((L - 0.35) / 0.4, 0, 1) * mv);
+    for (const [gi, g] of legs.entries()) {
+      const lc = gi === 0 ? farCol : legCol;
       if (stick) { x.strokeStyle = OL; x.lineWidth = 17; x.beginPath(); x.moveTo(X(g.Hp[0]), Y(g.Hp[1])); x.lineTo(X(g.K[0]), Y(g.K[1])); x.lineTo(X(g.A[0]), Y(g.A[1])); x.stroke(); }
-      else { seg(g.Hp, g.K, lwT + 14, OL); seg(g.K, g.A, lwS + 14, OL); seg(g.Hp, g.K, lwT, legCol); seg(g.K, g.A, lwS, legCol); }
+      else { seg(g.Hp, g.K, lwT + 14, OL); seg(g.K, g.A, lwS + 14, OL); seg(g.Hp, g.K, lwT, lc); seg(g.K, g.A, lwS, lc); }
       if (!stick && !s.skirt) { x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 5; x.beginPath(); x.moveTo(X(g.K[0] - 0.025), Y(g.K[1] + 0.02)); x.lineTo(X(g.K[0] + 0.02), Y(g.K[1] - 0.01)); x.stroke(); }
       // shoe: side view when walking across the screen, front view otherwise
       const side = sit < 0.5 && L > 0.35 && mv > 0.05, shoe = s.shoeColor ?? '#3b2618';
@@ -342,10 +352,20 @@ export class Toon {
       if (p.fidget > 0) a2 += Math.sin(t * 7 + sx) * 6 * p.fidget;
       if (side === 'r' && p.scribble > 0) a2 += Math.sin(t * 24) * 8 * p.scribble;
       if (p.fist > 0) { a1 += Math.sin(t * 10) * 6 * p.fist; a2 += Math.sin(t * 10) * 8 * p.fist; }
-      const holding = p.pocket > 0.5 || p.papers > 0.5 || p.pillow > 0.5 || (side === 'r' && p.mug > 0.5) || (side === 'l' && (p.cup > 0.5 || p.trolley > 0.5)) || (side === 'r' && (p.cupR > 0.5 || p.phone > 0.5 || p.palm > 0.5));
+      const busy = (side === 'l' && (p.cup > 0.5 || p.trolley > 0.5)) || (side === 'r' && (p.cupR > 0.5 || p.phone > 0.5 || p.palm > 0.5));
+      const pk = p.pocket > 0.5 && !busy ? 1 - clamp((lo.mv - 0.1) / 0.4, 0, 1) : 0;   // hand in the pocket; walking takes it out to swing
+      if (p.pocket > 0.5 && !busy) { a1 = 8 + (a1 - 8) * pk; a2 = 4 + (a2 - 4) * pk; }
+      const holding = pk > 0.5 || p.papers > 0.5 || p.pillow > 0.5 || (side === 'r' && p.mug > 0.5) || (side === 'l' && (p.cup > 0.5 || p.trolley > 0.5)) || (side === 'r' && (p.cupR > 0.5 || p.phone > 0.5 || p.palm > 0.5));
       const free = holding ? 0 : clamp(1 - Math.max(0, Math.abs(a1 - 8) - 22) / 25, 0, 1) * (a2 > -60 ? 1 : 0);
       const af = -(lo.fwd?.[sx] ?? 0);   // arms swing against the same-side leg
-      if (lo.wk > 0 && free > 0) { const sw = lo.dir * lo.L * 19 * af * lo.wk * free; a1 += sx * sw; a2 += sx * sw * 1.3 + sx * lo.dir * lo.L * Math.max(0, af) * 10 * lo.wk * free + (1 - lo.L) * lo.wk * 4 * af * free; }
+      // the torso always faces us, so the arms swing as seen from the front (a side swing would open and close both arms
+      // like scissors): the forward arm comes in front of the hip with the elbow bent, the back arm hangs straight and a bit out;
+      // a small shared drift hints at the shoulders turning
+      let foreK = 1;
+      if (lo.wk > 0 && free > 0) {
+        const k = lo.wk * free, fw = Math.max(0, af), sh = sx * lo.dir * lo.L * 3.5 * (lo.fwd?.[1] ?? 0) * k;
+        a1 += -6 * af * k + sh; a2 += (-4 * af - 20 * fw) * k + sh; foreK = 1 - 0.22 * fw * k;
+      }
       if (lo.rn > 0) { // pumping arms, elbows bent
         const G1 = lo.dir * 48 * af, G2 = G1 + lo.dir * 95;
         const r1 = sx * G1 * lo.L + (1 - lo.L) * (20 + 12 * af), r2 = sx * G2 * lo.L + (1 - lo.L) * (-100 + 30 * af);
@@ -359,19 +379,24 @@ export class Toon {
       a1 += Math.sin(t * 0.9 + this.ph[2] + sx) * 1.2; a2 += Math.sin(t * 1.1 + this.ph[0] - sx) * 1.6;
       const dirv = a => [sx * Math.sin(rad(a)), -Math.cos(rad(a))];
       const S = [sx * 0.19, shY - 0.05]; const d1 = dirv(a1), d2 = dirv(a2);
-      const E = [S[0] + d1[0] * 0.26, S[1] + d1[1] * 0.26], Hd = [E[0] + d2[0] * 0.24, E[1] + d2[1] * 0.24];
+      const fl = 0.24 * (1 - 0.5 * pk) * foreK;   // a forearm pushed into the pocket points at the lens: foreshortened
+      const E = [S[0] + d1[0] * 0.26, S[1] + d1[1] * 0.26], Hd = [E[0] + d2[0] * fl, E[1] + d2[1] * fl];
       // full sleeves with a cuff, outlined
       const ln = (A, B, w, c) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(X(A[0]), Y(A[1])); x.lineTo(X(B[0]), Y(B[1])); x.stroke(); };
       if (stick) {
         x.beginPath(); x.moveTo(X(S[0]), Y(S[1])); x.lineTo(X(E[0]), Y(E[1])); x.lineTo(X(Hd[0]), Y(Hd[1])); x.strokeStyle = OL; x.lineWidth = 17; x.stroke();
         const Sl = [S[0] + d1[0] * 0.11, S[1] + d1[1] * 0.11];
         x.beginPath(); x.moveTo(X(S[0]), Y(S[1])); x.lineTo(X(Sl[0]), Y(Sl[1])); x.strokeStyle = OL; x.lineWidth = 52; x.stroke(); x.strokeStyle = sleeve; x.lineWidth = 38; x.stroke();
-        hands[side] = { x: X(Hd[0] + d2[0] * 0.035), y: Y(Hd[1] + d2[1] * 0.035), a: Math.atan2(-d2[1], d2[0]) };
+        hands[side] = { x: X(Hd[0] + d2[0] * 0.035), y: Y(Hd[1] + d2[1] * 0.035), a: Math.atan2(-d2[1], d2[0]), pk };
         continue;
       }
       ln(S, E, 0.062 * PPM + 13, OL); ln(E, Hd, 0.054 * PPM + 13, OL); ln(S, E, 0.062 * PPM, sleeve); ln(E, Hd, 0.054 * PPM, sleeve);
       x.strokeStyle = 'rgba(0,0,0,.14)'; x.lineWidth = 0.054 * PPM; x.lineCap = 'butt'; const C0 = [Hd[0] - d2[0] * 0.035, Hd[1] - d2[1] * 0.035]; x.beginPath(); x.moveTo(X(C0[0]), Y(C0[1])); x.lineTo(X(Hd[0]), Y(Hd[1])); x.stroke(); x.lineCap = 'round';
-      hands[side] = { x: X(Hd[0] + d2[0] * 0.04), y: Y(Hd[1] + d2[1] * 0.04), a: Math.atan2(-d2[1], d2[0]) };
+      hands[side] = { x: X(Hd[0] + d2[0] * 0.04), y: Y(Hd[1] + d2[1] * 0.04), a: Math.atan2(-d2[1], d2[0]), pk };
+    }
+    if (kind === 'hoodie' && (hands.r?.pk > 0.5 || hands.l?.pk > 0.5)) { // the pocket goes over the wrists: hands are inside it
+      x.beginPath(); x.moveTo(X(-0.12), Y(hipY + 0.06)); x.lineTo(X(-0.09), Y(hipY + 0.2)); x.lineTo(X(0.09), Y(hipY + 0.2)); x.lineTo(X(0.12), Y(hipY + 0.06)); x.closePath();
+      x.fillStyle = topC; x.fill(); x.fillStyle = 'rgba(0,0,0,.10)'; x.fill(); x.strokeStyle = 'rgba(30,40,25,.55)'; x.lineWidth = 6; x.stroke();
     }
     // ---------------- head
     if (p.blanket > 0.5) this.drawBlanket(x, X, Y, shY, hipY);
@@ -412,7 +437,7 @@ export class Toon {
         x.fillStyle = '#f6f6f2'; x.beginPath(); x.ellipse(cx, cy - ch, w0 + 6, 22, 0, Math.PI, 0); x.closePath(); x.fill(); x.stroke();
         x.fillStyle = '#2f5d3a'; x.fillRect(cx - w0 * 0.8, cy - ch * 0.62, w0 * 1.6, 26); x.fillStyle = '#f6f6f2'; x.font = '900 18px Montserrat, sans-serif'; x.textAlign = 'center'; x.fillText('ყავა', cx, cy - ch * 0.62 + 20);
       }
-      const hidden = p.pocket > 0.5 && !cupHere && !(side === 'r' && (p.palm > 0.5 || p.phone > 0.5)) && !(side === 'l' && p.trolley > 0.5);
+      const hidden = h.pk > 0.5 && !cupHere;
       if (hidden) continue;
       x.fillStyle = '#fbf8f2'; x.strokeStyle = OL; x.lineWidth = 8;
       if (side === 'r' && p.palm > 0.5) { // open palm: "stop"
