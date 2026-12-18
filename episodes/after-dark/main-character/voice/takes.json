@@ -1,0 +1,102 @@
+{
+"G1": {
+"take": 2,
+"heard": "Why do you always walk like you're in a movie?",
+"score": 0.017
+},
+"K2": {
+"take": 0,
+"heard": "Lady, it's green.",
+"score": 0.0
+},
+"N1": {
+"take": 0,
+"heard": "This is the busiest crossing in the city.",
+"score": 0.0
+},
+"N2": {
+"take": 0,
+"heard": "And this is Alto.",
+"score": 0.0
+},
+"N3": {
+"take": 0,
+"heard": "In 10 seconds, he goes viral.",
+"score": 0.167
+},
+"A1": {
+"take": 0,
+"heard": "main character energy.",
+"score": 0.0
+},
+"N4": {
+"take": "0+2",
+"heard": "A lady has been crossing this road. / for a while.",
+"score": 0.0
+},
+"K1": {
+"take": 0,
+"heard": "Come on, lady.",
+"score": 0.0
+},
+"N6": {
+"take": 0,
+"heard": "Alto never gets involved.",
+"score": 0.0
+},
+"N7": {
+"take": "1+0",
+"heard": "But tonight... / He got involved.",
+"score": 0.0
+},
+"A2": {
+"take": 0,
+"heard": "Hold this.",
+"score": 0.0
+},
+"K3": {
+"take": 1,
+"heard": "Bro, move!",
+"score": 0.0
+},
+"A3": {
+"take": 0,
+"heard": "Nah.",
+"score": 0.0
+},
+"G3": {
+"take": 0,
+"heard": "No way, he's so unbothered.",
+"score": 0.0
+},
+"T1": {
+"take": 0,
+"heard": "Thank you, sweetie. Gotta run.",
+"score": 0.0
+},
+"K4": {
+"take": 1,
+"heard": "She can run?",
+"score": 0.0
+},
+"G4": {
+"take": "0+0",
+"heard": "So. / Hero, or meme.",
+"score": 0.0
+},
+"A4": {
+"take": 1,
+"heard": "It is what it is.",
+"score": 0.0
+},
+"N8": {
+"take": 0,
+"heard": "2 million views, not as a hero.",
+"score": 0.143
+},
+"A5": {
+"take": 0,
+"heard": "main character energy.",
+"score": 0.0
+}
+}

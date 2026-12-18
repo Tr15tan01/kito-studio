@@ -1,6 +1,8 @@
 node_modules/
 tools/kvenv/
 tools/kokoro/
+tools/cbvenv/
+tools/cbref/
 tools/tts/
 dist/
 *.mp4
