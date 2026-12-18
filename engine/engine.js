@@ -8,7 +8,7 @@ import { BokehPass } from 'three/addons/postprocessing/BokehPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
 import { Character, evalTrack, POSES, EXPR, DEFAULTS } from './character.js';
-import { Toon, POSES2D, DEF2D } from './toon.js';
+import { Toon, POSES2D, DEF2D, strideOf } from './toon.js';
 for (const k in DEF2D) if (!(k in DEFAULTS)) DEFAULTS[k] = DEF2D[k];
 import * as SETS from './sets.js';
 import { buildTbilisi } from './city.js';
@@ -69,8 +69,8 @@ export function compile(ep) {
       if (k.expr) Object.assign(vals, EXPR[k.expr]);
       if (k.place) { const [x, y, z, ry] = k.place; Object.assign(vals, { px: x, py: y, pz: z, ry }); snap.push('px', 'py', 'pz', 'ry'); }
       if (k.look !== undefined) { if (k.look === null) vals.lookW = 0; else if (Array.isArray(k.look)) Object.assign(vals, { lookX: k.look[0], lookY: k.look[1], lookZ: k.look[2], lookW: 1 }); else vals.lookW = 1; }
-      for (const key in k) if (!['t', 'b', 'set', 'pose', 'expr', 'place', 'look'].includes(key)) vals[key] = k[key];
-      return { t: k.t, b: k.b ?? (k.place ? 0 : 0.35), vals, snap, set: k.set, lookAt: typeof k.look === 'string' ? k.look : undefined };
+      for (const key in k) if (!['t', 'b', 'ease', 'set', 'pose', 'expr', 'place', 'look'].includes(key)) vals[key] = k[key];
+      return { t: k.t, b: k.b ?? (k.place ? 0 : 0.35), ease: k.ease, vals, snap, set: k.set, lookAt: typeof k.look === 'string' ? k.look : undefined };
     });
   }
   return out;
@@ -232,7 +232,19 @@ export class Episode {
       else if (la && this.actors[la]) { const p = this.actors[la].headWorld(new THREE.Vector3()); v.lookX = p.x; v.lookY = p.y; v.lookZ = p.z; }
       if (A.isToon) { // velocity inside the shot, for the walk cycle
         const t1 = Math.max(shot.t, t - 0.05), t2 = Math.min(shot.t + shot.dur - 1e-3, t + 0.05);
-        if (t2 - t1 > 0.02) { const a = evalTrack(tr, t1), b = evalTrack(tr, t2); v.vx = (b.px - a.px) / (t2 - t1); v.vz = (b.pz - a.pz) / (t2 - t1); if (Math.hypot(v.vx, v.vz) > 12) v.vx = v.vz = 0; } else v.vx = v.vz = 0;
+        if (t2 - t1 > 0.02) { const a = evalTrack(tr, t1), b = evalTrack(tr, t2); v.vx = (b.px - a.px) / (t2 - t1); v.vz = (b.pz - a.pz) / (t2 - t1); if (Math.hypot(v.vx, v.vz) > 20) v.vx = v.vz = 0; } else v.vx = v.vz = 0;
+        // gait cycles since the shot began: integrate speed / stride, so planted feet do not slide
+        const G = A._gait ?? (A._gait = {});
+        if (G.shot !== shot) {
+          G.shot = shot; G.dt = 1 / 60; G.cyc = [0]; let prev = evalTrack(tr, shot.t), c = 0;
+          const n = Math.ceil(shot.dur / G.dt);
+          for (let i = 1; i <= n; i++) {
+            const cur = evalTrack(tr, Math.min(shot.t + i * G.dt, shot.t + shot.dur - 1e-3)), vv = Math.hypot(cur.px - prev.px, cur.pz - prev.pz) / G.dt;
+            const run = cur.run ?? 0, slow = cur.slow ?? 1, walk = Math.max(cur.walk ?? 0, run);
+            c += (vv > 20 ? 0 : vv > 0.06 ? vv / strideOf(A.spec, vv, run, slow) : walk * 0.8 * slow) * G.dt; G.cyc.push(c); prev = cur;
+          }
+        }
+        { const f = Math.max(0, (t - shot.t) / G.dt), i = Math.min(G.cyc.length - 2, Math.floor(f)), w = f - i; v.cyc = G.cyc[i] + (G.cyc[i + 1] - G.cyc[i]) * w; }
       }
       A.apply(v, t, this.talkAmp(name, t), this.speakK(name, t));
     }

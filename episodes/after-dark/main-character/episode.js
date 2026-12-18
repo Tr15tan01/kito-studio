@@ -1,4 +1,4 @@
-// ENGLISH AFTER DARK — Ep. 1 "Main Character". Tbilisi, 1 AM. Alto stops a taxi for a slow grandma... who can run.
+// ENGLISH AFTER DARK — Ep. 1 "Main Character". A city crossing, 1 AM. Alto stops a taxi for a slow grandma... who can run.
 // Authoring format: see episodes/kito/the-raise/episode.js. `city` keys drive the Tbilisi set (engine/city.js).
 import { cast } from '../../../characters/index.js';
 const PI = Math.PI, H = PI / 2;
@@ -21,16 +21,16 @@ export default {
   look: { bloom: 0, lift: 0, noDof: true, sat: 1.15, vig: 0.12, grain: 0, exposure: { tbilisi: 1.05 }, env: 1 },
   cast: cast('alto', 'gio', 'nika', 'nata'),
   dialogue: {
-    N1: { who: 'night', en: 'This is the busiest crossing in Tbilisi.', ka: 'ეს თბილისის ყველაზე დატვირთული გადასასვლელია.' },
+    N1: { who: 'night', en: 'This is the busiest crossing in the city.', ka: 'ეს ქალაქის ყველაზე დატვირთული გადასასვლელია.' },
     N2: { who: 'night', en: 'And this is Alto.', ka: 'ეს კი ალტოა.' },
     N3: { who: 'night', en: 'In ten seconds, he goes viral.', ka: 'ათ წამში ვირუსული გახდება.' },
     G1: { who: 'gio', en: "Why do you always walk like you're in a movie?", ka: 'რატომ დადიხარ სულ ისე, თითქოს ფილმში ხარ?' },
     A1: { who: 'alto', en: 'Main character energy.', ka: 'მთავარი გმირის ენერგია.' },
-    N4: { who: 'night', en: "Meet Nata. She's been crossing this road... for a while.", ka: 'გაიცანით ნატა. ის ამ გზას… უკვე დიდი ხანია კვეთს.' },
+    N4: { who: 'night', en: 'A lady has been crossing this road... for a while.', ka: 'ერთი ქალბატონი ამ გზას… უკვე დიდი ხანია კვეთს.' },
     K1: { who: 'nika', en: 'Come on, lady...', ka: 'აბა, ქალბატონო…' },
     K2: { who: 'nika', en: "Lady! It's green!", ka: 'ქალბატონო! მწვანეა!' },
     N6: { who: 'night', en: 'Alto never gets involved.', ka: 'ალტო არასდროს ერევა.' },
-    N7: { who: 'night', en: 'Tonight... he got involved.', ka: 'ამაღამ… ჩაერია.' },
+    N7: { who: 'night', en: 'But tonight... he got involved.', ka: 'მაგრამ ამაღამ… ჩაერია.' },
     A2: { who: 'alto', en: 'Hold this.', ka: 'ეს დამიჭირე.' },
     K3: { who: 'nika', en: 'Bro! Move!', ka: 'ძმაო! გაიწიე!' },
     A3: { who: 'alto', en: 'Nah.', ka: 'არა.' },
@@ -44,7 +44,7 @@ export default {
   },
   cards: {
     hook: { style: 'hook', en: 'HERO OR MEME?', ka: 'გმირი თუ მემი?', dur: 4.4 },
-    title: { style: 'title', ka: 'ღამის ინგლისური', sub: 'EP. 1 · MAIN CHARACTER', dur: 1.6 },
+    title: { style: 'title', ka: 'ღამის ინგლისური', sub: 'EP. 1 · MAIN CHARACTER', dur: 2.6 },
     time: { style: 'time', en: '2 MINUTES EARLIER', ka: 'ორი წუთით ადრე', dur: 1.6 },
     mce: { style: 'slang', en: 'main character energy', ka: 'თავს ფილმის მთავარ გმირად გრძნობ', dur: 3.2 },
     nah: { style: 'slang', en: 'nah', ka: 'არა (სასაუბრო)', dur: 3.0 },
@@ -89,7 +89,7 @@ export default {
     { dur: 2.4, set: 'tbilisi', amb: 'none', city: FROZEN,
       cam: { p: [3.0, 1.25, -3.8], p2: [2.2, 1.4, -2.6], l: [0.0, 1.1, 1.75], l2: [2.6, 1.5, 9.4], fov: 38, shake: 0.2 },
       say: [[0.05, 'N3']] },
-    { dur: 1.6, set: 'tbilisi', amb: 'none', city: FROZEN, cam: { p: [0, 30, 0.1], l: [0, 0, 0] },
+    { dur: 2.6, set: 'tbilisi', amb: 'none', city: FROZEN, cam: { p: [0, 30, 0.1], l: [0, 0, 0] },
       fx: [[0, 'card:title', 'shot'], [0.05, 'sfx:neon'], [0.05, 'music:lofi']] },
 
     // ================= THE WALK
@@ -100,8 +100,8 @@ export default {
     { dur: 2.6, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'flow', far: 'flow', taxi: false, hideLanes: [5.25] },
       cam: { p: [-6.45, 1.25, 6.6], p2: [-3.45, 1.25, 6.6], l: [-7.0, 1.12, 9.6], l2: [-4.0, 1.12, 9.6], fov: 48, ease: 'linear', shake: 0.6 },
       do: {
-        alto: [[0, { place: [-6.6, SW, 9.6, 0], pose: 'pocketCup', expr: 'chill', walk: 1, look: null, bud: 1, sweat: 0 }], [0.01, { px: -3.6, b: 2.6 }]],
-        gio: [[0, { place: [-7.5, SW, 9.5, 0], pose: 'straps', expr: 'neutral', walk: 1, look: 'alto' }], [0.01, { px: -4.5, b: 2.6 }]],
+        alto: [[0, { place: [-6.6, SW, 9.6, 0], pose: 'pocketCup', expr: 'chill', walk: 1, look: null, bud: 1, sweat: 0 }], [0.01, { px: -3.6, b: 2.6, ease: 'linear' }]],
+        gio: [[0, { place: [-7.5, SW, 9.5, 0], pose: 'straps', expr: 'neutral', walk: 1, look: 'alto' }], [0.01, { px: -4.5, b: 2.6, ease: 'linear' }]],
       },
       say: [[0.3, 'G1']] },
     { dur: 1.9, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'flow', far: 'flow', taxi: false, hideLanes: [5.25] },
@@ -111,16 +111,16 @@ export default {
     { dur: 2.3, set: 'tbilisi', amb: 'night', city: { sig: 'ped', near: 'queue', far: 'queue', taxi: LINE },
       cam: { p: [8.6, 4.8, -5.6], p2: [7.6, 4.2, -4.6], l: [-1.0, 0.6, 5.6], fov: 42 },
       do: {
-        alto: [[0, { place: [-3.6, SW, 9.0, 0], pose: 'pocketCup', expr: 'chill', walk: 1, look: null }], [0.01, { px: -0.7, pz: 8.6, b: 1.5 }], [1.5, { walk: 0 }]],
-        gio: [[0, { place: [-4.5, SW, 9.1, 0], pose: 'straps', expr: 'neutral', walk: 1 }], [0.01, { px: -1.5, pz: 8.8, b: 1.5 }], [1.5, { walk: 0 }]],
-        nata: [[0, { hidden: 0, place: [0.6, SW, 7.7, 0], pose: 'trolley', expr: 'sweet', walk: 0.5 }], [0.01, { pz: 6.9, py: 0, b: 2.3 }]],
+        alto: [[0, { place: [-3.3, SW, 9.0, 0], pose: 'pocketCup', expr: 'chill', walk: 1, look: null }], [0.01, { px: -0.7, pz: 8.6, b: 1.95, ease: 'walk' }], [1.96, { walk: 0 }]],
+        gio: [[0, { place: [-4.2, SW, 9.1, 0], pose: 'straps', expr: 'neutral', walk: 1 }], [0.01, { px: -1.5, pz: 8.8, b: 1.95, ease: 'walk' }], [1.96, { walk: 0 }]],
+        nata: [[0, { hidden: 0, place: [0.6, SW, 7.7, 0], pose: 'trolley', expr: 'sweet', walk: 0.5 }], [0.01, { pz: 6.9, py: 0, b: 2.3, ease: 'linear' }]],
         nika: [[0, { hidden: 0, ...NIKA, pose: 'honk', expr: 'impatient' }]],
       },
       fx: [[0, 'sfx:beep', 2.3]] },
     // aerial: the road is huge, Nata is tiny, the light turns green for the cars
     { dur: 3.3, set: 'tbilisi', amb: 'night', city: { sig: [[0, 'pedEnd'], [1.4, 'car']], count: 2, rate: 1.5, near: 'queue', far: 'queue', taxi: LINE },
       cam: { p: [2.5, 19, -8.6], p2: [2.2, 17.5, -7.6], l: [-2.4, 0, 3.4], l2: [-2.6, 0, 3.2], fov: 42, shake: 0.4 },
-      do: { nata: [[0, { place: [0.6, 0, 5.9, 0], pose: 'trolley', expr: 'sweet', walk: 0.45 }], [0.01, { pz: 5.5, b: 3.3 }]] },
+      do: { nata: [[0, { place: [0.6, 0, 5.9, 0], pose: 'trolley', expr: 'sweet', walk: 0.45 }], [0.01, { pz: 5.5, b: 3.3, ease: 'linear' }]] },
       say: [[0.2, 'N4']], fx: [[0, 'sfx:beep', 1.3], [1.4, 'sfx:thunk']] },
     // ...and dive into the taxi
     { dur: 1.0, set: 'tbilisi', amb: 'night', carGlass: 0.25, city: { sig: 'car', near: 'queue', far: 'queue', taxi: LINE },
@@ -132,7 +132,7 @@ export default {
       say: [[0.1, 'K1']] },
     { dur: 1.6, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'queue', far: 'flow', taxi: LINE, flash: [0.1, 0.28] },
       cam: { p: [-0.6, 0.5, 4.5], p2: [-0.75, 0.5, 4.3], l: [-4.0, 0.9, 1.9], fov: 44, shake: 1.5 },
-      do: { nika: [[0, { pose: 'yell', expr: 'yell', fidget: 0 }]], nata: [[0, { place: [0.6, 0, 2.9, 0], pose: 'trolley', walk: 0.45 }], [0.01, { pz: 2.75, b: 1.6 }]] },
+      do: { nika: [[0, { pose: 'yell', expr: 'furious', fidget: 0 }]], nata: [[0, { place: [0.6, 0, 2.9, 0], pose: 'trolley', walk: 0.45 }], [0.01, { pz: 2.75, b: 1.6, ease: 'linear' }]] },
       say: [[0.2, 'K2']], fx: [[0.05, 'sfx:honk', 0.6]] },
     { dur: 1.9, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'queue', far: 'flow', taxi: LINE },
       cam: { rel: 'alto', p: [0.35, -0.06, 1.45], p2: [0.27, -0.06, 1.15], l: [0, -0.22, 0], fov: 36 },
@@ -151,21 +151,34 @@ export default {
       },
       say: [[0.1, 'A2']], fx: [[0.8, 'music:hero']] },
 
-    // ================= THE STANDOFF
-    { dur: 2.1, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'queue', far: 'flow', taxi: LINE, tw: 40, twRate: 0.25 },
-      cam: { p: [0.6, 0.45, -1.4], p2: [0.45, 0.5, -0.7], l: [-0.6, 1.15, 7.8], l2: [ROADX, 1.05, LANE], fov: 40, fov2: 38 },
+    // ================= THE STANDOFF — slow motion, hero music
+    { dur: 2.2, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'queue', far: 'flow', taxi: LINE, tw: 40, twRate: 0.25 },
+      cam: { p: [3.4, 0.5, 9.3], p2: [3.3, 0.55, 8.0], l: [-0.65, 0.95, 8.35], l2: [-0.55, 0.92, 6.95], fov: 36, ease: 'linear' },
       do: {
-        alto: [[0, { place: [-0.7, SW, 8.4, 0], pose: 'pocket', expr: 'focused', walk: 0.8, look: [-5, 1.2, LANE] }], [0.01, { px: ROADX, py: 0, pz: LANE, b: 1.75 }], [1.75, { walk: 0, pose: 'stopHand', b: 0.25 }]],
+        alto: [[0, { place: [-0.7, SW, 8.45, 0], pose: 'pocket', expr: 'focused', walk: 1, slow: 0.35, look: [-5, 1.2, LANE] }], [0.01, { px: -0.6, pz: 7.35, b: 1.6, ease: 'linear' }], [1.61, { px: -0.55, pz: 6.95, py: 0, b: 0.59, ease: 'linear' }]],
+        gio: [[0, { place: [-1.5, SW, 8.8, 0], pose: 'holdCup', expr: 'confused', walk: 0, look: 'alto' }]],
         nata: [[0, { place: [0.6, 0, 2.7, 0], pose: 'trolley', expr: 'sweet', walk: 0 }]],
       },
       fx: [[0, 'sfx:slowmo']] },
-    { dur: 1.2, set: 'tbilisi', interior: true, amb: 'car', city: { sig: 'car', near: 'queue', far: 'flow', taxi: LINE },
+    { dur: 2.3, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'queue', far: 'flow', taxi: LINE, tw: 40, twRate: 0.25, hideLanes: [-1.75] },
+      cam: { p: [0.2, 0.34, -0.7], p2: [0.1, 0.38, -0.3], l: [-0.55, 1.15, 3.3], l2: [-0.3, 1.22, 2.1], fov: 44, ease: 'linear' },
+      do: {
+        alto: [[0, { place: [-0.4, 0, 3.75, 0], pose: 'pocket', expr: 'focused', walk: 1, slow: 0.35, look: [-5, 1.2, LANE] }], [0.01, { px: ROADX, pz: LANE, b: 1.75, ease: 'walk' }], [1.77, { walk: 0, slow: 1, pose: 'stopHand', b: 0.3 }]],
+      },
+      fx: [[1.75, 'sfx:thunk']] },
+    // the driver's view: a guy in a hoodie, hand up, in the headlights
+    { dur: 0.9, set: 'tbilisi', interior: true, amb: 'car', city: { sig: 'car', near: 'queue', far: 'flow', taxi: LINE },
       cam: { obj: 'car', p: [0.12, 1.24, -0.38], p2: [0.16, 1.24, -0.36], l: [5.3, 1.15, 0.0], fov: 44 },
-      do: { nika: [[0, { hidden: 1 }]] },
-      say: [[0.15, 'K3']] },
+      do: { nika: [[0, { hidden: 1 }]], alto: [[0, { place: ALTO_ROAD, pose: 'stopHand', expr: 'deadpan', walk: 0, slow: 1 }]] },
+      fx: [[0.1, 'sfx:honk', 0.5]] },
+    // ...and his face
+    { dur: 1.3, set: 'tbilisi', interior: true, amb: 'car', city: { sig: 'car', near: 'queue', far: 'flow', taxi: LINE },
+      cam: { obj: 'car', objRot: false, p: [0.4, 1.2, 0.42], p2: [0.3, 1.19, 0.22], l: [-0.3, 1.14, -0.4], fov: 46, shake: 1.2 },
+      do: { nika: [[0, { hidden: 0, pose: 'yell', expr: 'furious', fidget: 0, look: [5, 1.2, 1.75] }]] },
+      say: [[0.12, 'K3']] },
     { dur: 1.4, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'queue', far: 'flow', taxi: LINE },
       cam: { p: [1.75, 1.36, 2.75], p2: [1.55, 1.36, 2.55], l: [ROADX, 1.3, LANE], fov: 34 },
-      do: { alto: [[0, { expr: 'deadpan' }]], nika: [[0, { hidden: 0 }]] },
+      do: { alto: [[0, { expr: 'deadpan' }]], nika: [[0, { hidden: 0, pose: 'yell', expr: 'yell' }]] },
       say: [[0.3, 'A3']], fx: [[0.3, 'card:nah'], [0.3, 'sfx:pop'], [1.1, 'sfx:rev']] },
     { dur: 0.8, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'queue', far: 'flow', taxi: [LINE, STOP, 0.7, 'out'], smoke: { at: 0.05 }, dip: 0.5 },
       cam: WHEEL, do: { nika: [[0, { pose: 'honk', expr: 'panic' }]] }, fx: [[0, 'sfx:screech', 0.8]] },
@@ -178,7 +191,7 @@ export default {
       say: [[0.15, 'G3']], fx: [[0.3, 'card:unb'], [0.3, 'sfx:pop']] },
     { dur: 1.7, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'queue', far: 'flow', taxi: STOP, crowd: true },
       cam: { p: [0.3, 2.0, 6.2], p2: [0.25, 2.15, 6.6], l: [0.4, 0.9, -5], fov: 40 },
-      do: { nata: [[0, { place: [0.7, 0, -5.4, 0], walk: 0.5 }], [0.01, { pz: -7.9, py: SW, b: 1.5 }], [1.5, { walk: 0 }]], alto: [[1.0, { pose: 'pocket', b: 0.4 }]] },
+      do: { nata: [[0, { place: [0.7, 0, -6.2, 0], walk: 0.5 }], [0.01, { pz: -7.9, py: SW, b: 1.5, ease: 'walk' }], [1.52, { walk: 0 }]], alto: [[1.0, { pose: 'pocket', b: 0.4 }]] },
       fx: [[0.9, 'sfx:cheer', 1.6], [0.9, 'music:lofi']] },
 
     // ================= THE TWIST: she can run
@@ -187,8 +200,8 @@ export default {
       do: { nata: [[0, { place: [0.7, SW, -7.9, 0], pose: 'trolley', expr: 'sweetOpen', walk: 0, look: 'cam' }], [1.0, { expr: 'sweet' }]] },
       say: [[0.15, 'T1']], fx: [[1.1, 'card:gotta'], [1.1, 'sfx:pop']] },
     { dur: 1.7, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'queue', far: 'flow', taxi: STOP, hideLanes: [-1.75, -5.25] },
-      cam: { p: [2.0, 1.0, -4.4], p2: [3.6, 1.0, -4.7], l: [0.9, 0.9, -7.9], l2: [9.6, 0.9, -8.2], fov: 48, shake: 1.2 },
-      do: { nata: [[0, { place: [0.7, SW, -7.9, 0], pose: 'trolley', expr: 'determined', run: 0, look: [20, 1, -8] }], [0.2, { run: 1, b: 0 }], [0.21, { px: 12.5, b: 1.45 }]] },
+      cam: { p: [1.0, 0.95, -4.3], p2: [11.9, 0.95, -4.3], l: [1.0, 0.85, -7.9], l2: [11.9, 0.85, -7.9], fov: 48, shake: 1.2, ease: 'linear' },
+      do: { nata: [[0, { place: [0.7, SW, -7.9, 0], pose: 'trolley', expr: 'determined', run: 0, look: [20, 1, -8] }], [0.06, { run: 1, b: 0 }], [0.07, { px: 12.5, b: 1.6, ease: 'linear' }]] },
       fx: [[0, 'sfx:scratch'], [0, 'music:none'], [0.3, 'sfx:whoosh']] },
     { dur: 1.3, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'queue', far: 'flow', taxi: STOP },
       cam: { rel: 'alto', p: [0.25, -0.06, -1.25], p2: [0.22, -0.06, -1.1], l: [0, -0.2, 0], fov: 36, ease: 'linear' },

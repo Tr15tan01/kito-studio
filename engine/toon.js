@@ -50,7 +50,13 @@ export const POSES2D = {
   touchEar: { ra1: 6, ra2: -48, la1: 150, la2: -170, pocket: 1, cup: 0 },
   sitPhoneB: { sit: 1, ra1: 10, ra2: -140, la1: 12, la2: -70, phone: 1, phoneFace: 0 },
 };
-export const DEF2D = { walk: 0, nudge: 0, ra1: 8, ra2: 4, la1: 8, la2: 4, phone: 0, phoneFace: 0, papers: 0, fist: 0, sweat: 0, sparkle: 0, cup: 0, cupR: 0, palm: 0, pocket: 0, trolley: 0, cupDrain: 0, bud: 1, hidden: 0, run: 0 };
+// stride (two steps, metres) for a walking / running speed; `slow` = slow-motion factor (strides of the real-time speed, played slower)
+export function strideOf(spec, v, run = 0, slow = 1) {
+  const ve = v / Math.max(0.05, slow), k = spec?.stride ?? 1;
+  const w = clamp((0.45 + 0.7 * ve) * k, 0.3, 1.9), r = clamp((1.2 + 0.3 * ve) * Math.sqrt(k), 1.2, 4);
+  return w + (r - w) * clamp(run, 0, 1);
+}
+export const DEF2D = { slow: 1, walk: 0, nudge: 0, ra1: 8, ra2: 4, la1: 8, la2: 4, phone: 0, phoneFace: 0, papers: 0, fist: 0, sweat: 0, sparkle: 0, cup: 0, cupR: 0, palm: 0, pocket: 0, trolley: 0, cupDrain: 0, bud: 1, hidden: 0, run: 0 };
 
 export class Toon {
   constructor(spec) {
@@ -114,6 +120,7 @@ export class Toon {
       lx = dx / m * k * p.lookW; ly = dy / m * k * p.lookW;
     }
     if (!Number.isFinite(lx) || !Number.isFinite(ly)) lx = ly = 0; // looking straight into the lens
+    if (!(p.lookW > 0) && this.wlat > 0 && !(p.sit > 0.5)) lx += this.wdir * this.wlat * 0.5 * clamp((this.speed ?? 0) / 0.3, 0, 1);
     lx = clamp(lx + p.headYaw, -1, 1); ly = clamp(ly + p.headPitch, -1, 1);
     if (this.spec.cheap) { if (this.drawn) return; this.drawn = true; this.mesh.scale.set(W, H, 1); this.mesh.position.set(0, H / 2, 0); this.win = [-W / 2, W / 2, 0, H]; }
     else this.fitWindow(cam);
@@ -148,14 +155,29 @@ export class Toon {
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, TX, TX);
     x.setTransform(ax, 0, 0, ay, -X(u0) * ax, -Y(v1) * ay);
     const sit = clamp(p.sit, 0, 1), drop = 0.36 * sit;
-    // ---- locomotion: walk / run cycle. L = how much of the motion is across the screen, dir = which way
-    const L = this.wlat ?? 0, dir = this.wdir || 1, auto = clamp(((this.speed ?? 0) - 0.15) / 1.0, 0, 1) * (1 - sit);
+    // ---- locomotion: a distance-driven gait. The engine integrates speed / stride into `cyc` (cycles since the shot began),
+    // so a stance foot stays planted while the body moves past it. L = how much of the motion is across the screen, dir = which way.
+    const L = this.wlat ?? 0, dir = this.wdir || 1, spd = this.speed ?? 0, slow = Math.max(0.05, p.slow ?? 1);
+    const auto = clamp((spd / slow - 0.12) / 0.5, 0, 1) * (1 - sit);
     const rn = clamp(p.run ?? 0, 0, 1) * (1 - sit), wk = Math.max(clamp(p.walk ?? 0, 0, 1), auto) * (1 - rn) * (1 - sit), mv = Math.max(wk, rn);
-    const ph = 2 * Math.PI * (0.95 + rn * 0.75) * t + this.ph[0];
-    const idle = (1 - mv) * (1 - sit), sway = idle * 0.006 * Math.sin(t * 0.9 + this.ph[1]) + (1 - L) * mv * 0.012 * Math.sin(ph);
-    const bob = Math.sin(t * 2 * Math.PI / 3.6 + this.ph[0]) * 0.004 + p.bounce * Math.abs(Math.sin(t * 9)) * 0.02 + wk * 0.009 * Math.cos(2 * ph) + rn * 0.03 * (Math.abs(Math.cos(ph)) - 0.5);
-    const lean = dir * L * (wk * 0.035 + rn * 0.17) + (1 - L) * rn * 0.0;
-    this.loco = { L, dir, wk, rn, mv, ph, sway };
+    const cyc = (p.cyc ?? t * 0.9 * mv) + this.ph[0] / (2 * Math.PI);
+    const ph = 2 * Math.PI * cyc;
+    const len = 0.86 - 0.075, lt = len * 0.52, ls = len * 0.48;
+    const Sx = strideOf(s, Math.max(spd, mv * 0.6 * slow), rn, slow) / this.S;           // stride (two steps) in cutout metres
+    const beta = 0.62 + (0.36 - 0.62) * rn;                                                 // share of the cycle a foot is on the ground
+    const ex = Math.min(beta * Sx / 2, len * (0.5 + 0.14 * rn)) * mv;                       // foot reach in front of / behind the hip
+    const gait = u => { // u in [0,1): 0 = heel strike. Returns foot offset (fx forward, fy up), foot roll (+ = toe up) and heel lift
+      if (u < beta) { const q = u / beta; const roll = q < 0.14 ? 0.28 * (1 - q / 0.14) * (1 - rn) : q > 0.66 ? -0.75 * Math.pow((q - 0.66) / 0.34, 1.4) : 0; return [ex * (1 - 2 * q), 0, roll * mv]; }
+      const q = (u - beta) / (1 - beta), e = 0.5 - 0.5 * Math.cos(Math.PI * q);
+      const hw = 0.075 + 0.2 * rn, fy = hw * Math.pow(Math.sin(Math.PI * Math.pow(q, 0.75 - 0.25 * rn)), 1.2);
+      return [-ex + 2 * ex * e, fy * mv, (-0.6 * (1 - q) + 0.25 * q * q) * mv];
+    };
+    // pelvis: walking is lowest at heel strike and highest over the stance foot; running is highest in flight
+    const pelv = (1 - sit) * (wk * 0.017 * -Math.cos(4 * Math.PI * cyc) + rn * 0.03 * -Math.cos(4 * Math.PI * (cyc - beta / 2)));
+    const idle = (1 - mv) * (1 - sit), sway = idle * 0.006 * Math.sin(t * 0.9 + this.ph[1]) + (1 - L) * mv * 0.016 * Math.sin(ph);
+    const bob = Math.sin(t * 2 * Math.PI / 3.6 + this.ph[0]) * 0.004 * (1 - mv) + p.bounce * Math.abs(Math.sin(t * 9)) * 0.02 + pelv;
+    const lean = dir * L * (wk * 0.04 + rn * 0.16);
+    const fwd = {};
     const shY = 1.27 - drop + bob, hipY = 0.86 - drop + bob;
     x.lineCap = 'round'; x.lineJoin = 'round';
     // ---------------- legs: trousers (or stockings under a skirt) with knees, and proper shoes
@@ -163,32 +185,37 @@ export class Toon {
     const seg = (A, B, w, c) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(X(A[0]), Y(A[1])); x.lineTo(X(B[0]), Y(B[1])); x.stroke(); };
     const legs = [];
     for (const sx of [-1, 1]) {
-      const pi = ph + (sx > 0 ? 0 : Math.PI), Hp = [sx * 0.088 + sway, hipY + 0.02];
-      let K, A, gS = 0;
+      const u = ((cyc + (sx > 0 ? 0 : 0.5)) % 1 + 1) % 1, Hp = [sx * 0.088 + sway, hipY + 0.02];
+      let K, A, rot = 0;
       if (sit > 0.5) { K = [sx * 0.15, hipY - 0.1]; A = [sx * 0.17, 0.08]; }
       else {
-        const len = hipY - 0.075, lt = len * 0.52, ls = len * 0.48;
-        const th = L * dir * (wk * 0.36 + rn * 0.72) * Math.sin(pi);
-        const swing = Math.max(0, Math.cos(pi + 0.35));
-        let kf = (wk * 0.6 + rn * 1.5) * Math.pow(swing, 1.3) + mv * 0.08 + (sx > 0 ? idle * 0.1 * (0.5 + 0.5 * Math.sin(t * 0.9 + this.ph[1])) : 0);
-        const lift = (1 - L) * (wk * 0.06 + rn * 0.15) * swing;
-        gS = th - dir * kf * Math.max(L, 0.25);
-        K = [Hp[0] + Math.sin(th) * lt + sx * lift * 0.25, Hp[1] - Math.cos(th) * lt + lift * 0.45];
-        A = [K[0] + Math.sin(gS) * ls, K[1] - Math.cos(gS) * ls + lift * 0.55];
-        const ground = 0.075 + lift; if (A[1] < ground) { const d = ground - A[1]; A[1] += d; K[1] += d * 0.5; }
+        const [fx, fy, roll] = gait(u); fwd[sx] = ex > 1e-3 ? fx / ex : 0;
+        rot = roll * Math.max(L, 0.2);
+        // the ankle rises when the heel peels off (the toe stays on the ground); front view: the lifted foot also drops a little lower on screen (it comes toward us)
+        const heel = roll < 0 && fy === 0 ? 0.12 * Math.sin(-roll) : 0;
+        const idleBend = sx > 0 ? idle * 0.03 * (0.5 + 0.5 * Math.sin(t * 0.9 + this.ph[1])) : 0;
+        A = [Hp[0] + dir * L * fx + (1 - L) * sx * 0.012 * mv, 0.075 + fy * (0.75 + 0.25 * L) + (1 - L) * Math.max(0, fx) * 0.05 + heel + idleBend];
+        // two-bone IK: the knee bends forward (toward dir) in side view; head-on it just foreshortens
+        let dx = A[0] - Hp[0], dy = A[1] - Hp[1], d = Math.hypot(dx, dy); const dm = (lt + ls) * 0.999;
+        if (d > dm) { A = [Hp[0] + dx / d * dm, Hp[1] + dy / d * dm]; dx = A[0] - Hp[0]; dy = A[1] - Hp[1]; d = dm; }
+        const ux = dx / d, uy = dy / d, aa = (lt * lt - ls * ls + d * d) / (2 * d), hh = Math.sqrt(Math.max(0, lt * lt - aa * aa));
+        const bend = Math.max(L, 0.12) * dir;
+        K = [Hp[0] + ux * aa - uy * hh * bend, Hp[1] + uy * aa + ux * hh * bend];
       }
-      legs.push({ sx, Hp, K, A, gS });
+      legs.push({ sx, Hp, K, A, rot });
     }
-    for (const g of legs) { seg(g.Hp, g.K, lwT + 14, OL); seg(g.K, g.A, lwS + 14, OL); }
-    for (const g of legs) { seg(g.Hp, g.K, lwT, legCol); seg(g.K, g.A, lwS, legCol); if (!s.skirt) { x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 5; x.beginPath(); x.moveTo(X(g.K[0] - 0.025), Y(g.K[1] + 0.02)); x.lineTo(X(g.K[0] + 0.02), Y(g.K[1] - 0.01)); x.stroke(); } }
-    for (const g of legs) { // shoes: side view when walking across the screen, front view otherwise
+    // the far leg first (it is behind the near one in side view)
+    legs.sort((a, b) => (L > 0.35 ? (a.sx * dir) - (b.sx * dir) : 0));
+    for (const g of legs) { seg(g.Hp, g.K, lwT + 14, OL); seg(g.K, g.A, lwS + 14, OL); seg(g.Hp, g.K, lwT, legCol); seg(g.K, g.A, lwS, legCol); if (!s.skirt) { x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 5; x.beginPath(); x.moveTo(X(g.K[0] - 0.025), Y(g.K[1] + 0.02)); x.lineTo(X(g.K[0] + 0.02), Y(g.K[1] - 0.01)); x.stroke(); }
+      // shoe: side view when walking across the screen, front view otherwise
       const side = sit < 0.5 && L > 0.35 && mv > 0.05, shoe = s.shoeColor ?? '#3b2618';
       x.save(); x.translate(X(g.A[0]), Y(g.A[1] - 0.035));
-      if (side) { x.scale(dir, 1); x.rotate(clamp(-g.gS * dir * 0.6, -0.5, 0.5)); x.beginPath(); x.moveTo(-0.05 * PPM, 0.035 * PPM); x.lineTo(0.13 * PPM, 0.035 * PPM); x.quadraticCurveTo(0.15 * PPM, -0.01 * PPM, 0.08 * PPM, -0.03 * PPM); x.lineTo(0.0, -0.05 * PPM); x.quadraticCurveTo(-0.06 * PPM, -0.045 * PPM, -0.05 * PPM, 0.035 * PPM); x.closePath(); }
-      else { x.beginPath(); x.ellipse(g.sx * 0.012 * PPM, 0, 0.068 * PPM, 0.042 * PPM, 0, 0, 7); }
+      if (side) { x.scale(dir, 1); x.rotate(clamp(-g.rot, -0.9, 0.6)); x.beginPath(); x.moveTo(-0.05 * PPM, 0.035 * PPM); x.lineTo(0.13 * PPM, 0.035 * PPM); x.quadraticCurveTo(0.15 * PPM, -0.01 * PPM, 0.08 * PPM, -0.03 * PPM); x.lineTo(0.0, -0.05 * PPM); x.quadraticCurveTo(-0.06 * PPM, -0.045 * PPM, -0.05 * PPM, 0.035 * PPM); x.closePath(); }
+      else { x.beginPath(); x.ellipse(g.sx * 0.012 * PPM, 0, 0.068 * PPM, 0.042 * PPM * (1 - 0.35 * clamp(-g.rot, 0, 1)), 0, 0, 7); }
       x.fillStyle = shoe; x.fill(); x.save(); x.clip(); x.fillStyle = s.sole ?? (shoe === '#f2f0ea' ? '#c9c6bd' : 'rgba(255,255,255,.28)'); x.fillRect(-0.2 * PPM, 0.018 * PPM, 0.4 * PPM, 0.04 * PPM); x.restore();
       x.strokeStyle = OL; x.lineWidth = 8; x.stroke(); x.restore();
     }
+    this.loco = { L, dir, wk, rn, mv, ph, sway, fwd };
     // the upper body leans into the motion
     x.save(); x.translate(X(sway), Y(hipY)); x.rotate(lean); x.translate(-X(0), -Y(hipY));
     // ---------------- torso
@@ -272,11 +299,11 @@ export class Toon {
       if (p.fist > 0) { a1 += Math.sin(t * 10) * 6 * p.fist; a2 += Math.sin(t * 10) * 8 * p.fist; }
       const holding = p.pocket > 0.5 || (side === 'l' && (p.cup > 0.5 || p.trolley > 0.5)) || (side === 'r' && (p.cupR > 0.5 || p.phone > 0.5 || p.palm > 0.5));
       const free = holding ? 0 : clamp(1 - Math.max(0, Math.abs(a1 - 8) - 22) / 25, 0, 1) * (a2 > -60 ? 1 : 0);
-      const pa = lo.ph + (sx > 0 ? Math.PI : 0); // arms swing against the legs
-      if (lo.wk > 0 && free > 0) { const sw = lo.dir * lo.L * 17 * Math.sin(pa) * lo.wk * free; a1 += sx * sw; a2 += sx * sw * 1.25 + (1 - lo.L) * lo.wk * 4 * Math.sin(pa) * free; }
+      const af = -(lo.fwd?.[sx] ?? 0);   // arms swing against the same-side leg
+      if (lo.wk > 0 && free > 0) { const sw = lo.dir * lo.L * 19 * af * lo.wk * free; a1 += sx * sw; a2 += sx * sw * 1.3 + sx * lo.dir * lo.L * Math.max(0, af) * 10 * lo.wk * free + (1 - lo.L) * lo.wk * 4 * af * free; }
       if (lo.rn > 0) { // pumping arms, elbows bent
-        const G1 = lo.dir * 48 * Math.sin(pa), G2 = G1 + lo.dir * 95;
-        const r1 = sx * G1 * lo.L + (1 - lo.L) * (20 + 12 * Math.sin(pa)), r2 = sx * G2 * lo.L + (1 - lo.L) * (-100 + 30 * Math.sin(pa));
+        const G1 = lo.dir * 48 * af, G2 = G1 + lo.dir * 95;
+        const r1 = sx * G1 * lo.L + (1 - lo.L) * (20 + 12 * af), r2 = sx * G2 * lo.L + (1 - lo.L) * (-100 + 30 * af);
         const k = lo.rn * (side === 'l' && p.trolley > 0.5 ? 0.45 : 1); a1 += (r1 - a1) * k; a2 += (r2 - a2) * k;
       }
       if (spk > 0 && free > 0 && side === 'r') a2 -= spk * free * (26 + 16 * Math.sin(t * 3.1 + this.ph[2]));   // talks with the hand a little

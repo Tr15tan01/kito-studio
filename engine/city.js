@@ -11,7 +11,7 @@
 import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as T from './textures.js';
-import { car } from './sets.js';
+import { sedan } from './car2.js';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Toon, POSES2D } from './toon.js';
 import { DEFAULTS, EXPR } from './character.js';
@@ -142,13 +142,13 @@ function bench() {
 // traffic uses the same detailed car as the taxi, flattened into one mesh per material (few draw calls)
 function trafficCar(color, seed = 1) {
   const rr = T.rng(seed * 7 + 3), L = 'ABCDEFGHIKLMNORSTV', ch = () => L[Math.floor(rr() * L.length)];
-  const src = car(color, { lightsOn: true, plate: `${ch()}${ch()}-${100 + Math.floor(rr() * 899)}-${ch()}${ch()}` });
+  const src = sedan(color, { lightsOn: true, roof: seed % 3 === 0 ? 'black' : '', plate: `${ch()}${ch()}-${100 + Math.floor(rr() * 899)}-${ch()}${ch()}` });
   src.updateMatrixWorld(true); const byMat = new Map();
   src.traverse(o => { if (!o.isMesh) return; let gm = o.geometry.clone().applyMatrix4(o.matrixWorld); if (gm.index) gm = gm.toNonIndexed(); for (const k of Object.keys(gm.attributes)) if (!['position', 'normal', 'uv'].includes(k)) gm.deleteAttribute(k); if (!gm.attributes.uv) gm.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(gm.attributes.position.count * 2), 2)); const k = o.material.uuid; if (!byMat.has(k)) byMat.set(k, { m: o.material, gs: [], ro: o.renderOrder, sh: o.castShadow }); byMat.get(k).gs.push(gm); });
   const g = new THREE.Group();
   for (const { m, gs, ro, sh } of byMat.values()) { const mesh = new THREE.Mesh(mergeGeometries(gs), m); mesh.renderOrder = ro; mesh.castShadow = sh; g.add(mesh); }
   const v = rr(); g.scale.set(0.94 + rr() * 0.1, v < 0.3 ? 1.12 : 1.0, 1.0);   // a few taller SUVs
-  addCarGlow(g, 2.3, 0.74, -2.36, 0.85, 0.58);
+  addCarGlow(g, 2.3, 0.74, -2.36, 0.8, 0.62);
   return g;
 }
 const headGlowT = glowTex('rgba(255,245,220,1)'), tailGlowT = glowTex('rgba(255,40,40,1)');
@@ -312,7 +312,7 @@ export function buildTbilisi(ep) {
   // street furniture: lamps, trees, bus shelter, bench, bins
   const trunk = std({ color: '#3a2c22', roughness: 0.9 }), leaf = std({ color: '#2e5a34', roughness: 0.8, emissive: '#0c1a0e' });
   for (let x = -84; x <= 84; x += 14) for (const z of [7.6, -7.6]) {
-    const L = lamp(); L.position.set(x + (z > 0 ? 0 : 7), 0.16, z); L.rotation.y = z > 0 ? 0 : Math.PI; S.add(L);
+    const L = lamp(); L.position.set(x + (z > 0 ? 0 : 7), 0.16, z); L.rotation.y = z > 0 ? 0 : Math.PI; if (!(x === 0 && z > 0)) S.add(L);   // none at the crosswalk corner (keeps walk-out shots clear)
     pool(L.position.x, z > 0 ? 5.6 : -5.6, 6.5, '#ffc890', 0.4, 0.02);
     const tx = x + (z > 0 ? 6 : 13); if (Math.abs(tx) < 5) continue;
     const tg = new THREE.Group(); tg.position.set(tx, 0.16, z > 0 ? 8.4 : -8.4); S.add(tg);
@@ -349,19 +349,15 @@ export function buildTbilisi(ep) {
   for (const L of lanes) { L.cars = []; for (let k = 0; k < L.n; k++) { const c = trafficCar(colors[ci % colors.length], ++ci); c.rotation.y = L.dir > 0 ? 0 : Math.PI; c.position.set(0, 0, L.z); S.add(c); L.cars.push({ obj: c, off: k * 34 + r() * 12 }); } }
 
   // ---------------- the taxi (detailed model with an interior)
-  const taxi = car('#f6c400', { interior: true, lightsOn: true });
+  const taxi = sedan('#f7c600', { interior: true, lightsOn: true, taxi: true, plate: 'TX-777-GE' });
   taxi.position.set(-5.4, 0, LANE.taxi); S.add(taxi); S.userData.car = taxi;
-  { const pm = taxi.userData.lower.material; pm.metalness = 0.1; pm.roughness = 0.35; pm.emissive = new THREE.Color('#4a3500'); }
   const I = taxi.userData.interior;
   if (taxi.userData.contract) { taxi.userData.contract.visible = false; delete taxi.userData.contract; }
   I.traverse(o => { if (o.isMesh && o.material?.map?.image && o.geometry?.parameters?.width === 0.26) o.material.map = T.label(260, 150, (x, w, h) => { x.fillStyle = '#081018'; x.fillRect(0, 0, w, h); x.fillStyle = '#ffd23a'; x.font = '800 22px Montserrat'; x.fillText('TAXI  ₾ 4.20', 24, 56); x.fillStyle = '#7fd3ff'; x.font = '600 16px Montserrat'; x.fillText('→ ვაკე · 7 წთ', 24, 96); }).texture; });
   { // roof sign, checker band, plate
     const rs = T.label(256, 80, (x, w, h) => { x.fillStyle = '#ffd23a'; x.fillRect(0, 0, w, h); x.fillStyle = '#111'; x.font = '900 40px Montserrat'; x.textAlign = 'center'; x.fillText('TAXI', w / 2, 36); x.font = `800 26px ${KA}`; x.fillText('ტაქსი', w / 2, 70); });
     const sign = new THREE.Mesh(new RoundedBoxGeometry(0.62, 0.2, 0.26, 2, 0.04), [basic({ color: '#ffd23a' }), basic({ color: '#ffd23a' }), basic({ color: '#ffd23a' }), basic({ color: '#ffd23a' }), basic({ map: rs.texture }), basic({ map: rs.texture })]);
-    sign.rotation.y = Math.PI / 2; sign.position.set(-0.45, 1.77, 0); taxi.add(sign);
-    const chk = T.label(512, 32, (x, w, h) => { for (let i = 0; i < 32; i++) for (let j = 0; j < 2; j++) { x.fillStyle = (i + j) % 2 ? '#111' : '#f6c400'; x.fillRect(i * 16, j * 16, 16, 16); } });
-    for (const sz of [-1, 1]) { const b = new THREE.Mesh(new THREE.PlaneGeometry(2.9, 0.12), std({ map: chk.texture, roughness: 0.5 })); b.position.set(-0.25, 0.82, sz * 1.035); b.rotation.y = sz > 0 ? 0 : Math.PI; taxi.add(b);
-      const num = T.label(256, 128, (x, w, h) => { x.fillStyle = '#111'; x.font = '900 96px Montserrat'; x.textAlign = 'center'; x.fillText('777', w / 2, 100); }); const nm = new THREE.Mesh(new THREE.PlaneGeometry(0.42, 0.21), std({ map: num.texture, transparent: true, roughness: 0.5 })); nm.position.set(0.55, 0.62, sz * 1.036); nm.rotation.y = sz > 0 ? 0 : Math.PI; taxi.add(nm); }
+    sign.rotation.y = Math.PI / 2; sign.position.set(-0.4, 1.7, 0); taxi.add(sign);
     const vis = T.label(256, 320, (x, w, h) => { // photo of mum taped to the sun visor
       x.fillStyle = '#fbf7ee'; x.fillRect(0, 0, w, h); x.fillStyle = '#8fb8d8'; x.fillRect(18, 18, w - 36, h - 96);
       x.fillStyle = '#b8324a'; x.beginPath(); x.arc(128, 128, 74, Math.PI, 0); x.lineTo(202, 150); x.lineTo(54, 150); x.fill();
@@ -374,7 +370,7 @@ export function buildTbilisi(ep) {
     const ph = new THREE.Mesh(new THREE.PlaneGeometry(0.11, 0.14), basic({ map: vis.texture })); ph.position.set(0.312, 1.42, -0.42); ph.rotation.y = -Math.PI / 2; ph.rotation.z = 0.06; ph.material.polygonOffset = true; ph.material.polygonOffsetFactor = -2; I.add(ph); S.userData.photo = ph;
     const visor = box(0.04, 0.16, 0.42, std({ color: '#3a3532' })); visor.position.set(0.34, 1.47, -0.4); I.add(visor);
   }
-  addCarGlow(taxi, 2.32, 0.74, -2.36, 0.85, 0.58);
+  addCarGlow(taxi, 2.32, 0.74, -2.36, 0.8, 0.62);
 
   // ---------------- tyre smoke
   const smokeT = (() => { const c = T.canvas(128, 128), x = c.getContext('2d'), rr = T.rng(3); for (let i = 0; i < 26; i++) { const px = 30 + rr() * 68, py = 30 + rr() * 68, rad = 18 + rr() * 26, g = x.createRadialGradient(px, py, 0, px, py, rad); g.addColorStop(0, 'rgba(255,255,255,.35)'); g.addColorStop(1, 'rgba(255,255,255,0)'); x.fillStyle = g; x.fillRect(0, 0, 128, 128); } return T.tex(c); })();
