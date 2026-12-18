@@ -62,8 +62,8 @@ export function compile(ep) {
     out.tracks[who].sort((a, b) => a.t - b.t);
     out.tracks[who] = out.tracks[who].map(k => {
       const vals = {}; const snap = [];
-      if (k.pose) Object.assign(vals, { phone: 0, phoneFace: 0, papers: 0, fist: 0, scribble: 0, fidget: 0 }, POSES[k.pose], POSES2D[k.pose]);
-      if (k.expr) Object.assign(vals, EXPR[k.expr]);
+      if (k.pose) Object.assign(vals, { sit: 0, phone: 0, phoneFace: 0, papers: 0, fist: 0, scribble: 0, fidget: 0, mug: 0, pillow: 0, blanket: 0 }, POSES[k.pose], POSES2D[k.pose]);
+      if (k.expr) Object.assign(vals, { brow1: 0, eyeL: 1, eyeR: 1 }, EXPR[k.expr]);
       if (k.place) { const [x, y, z, ry] = k.place; Object.assign(vals, { px: x, py: y, pz: z, ry }); snap.push('px', 'py', 'pz', 'ry'); }
       if (k.look !== undefined) { if (k.look === null) vals.lookW = 0; else if (Array.isArray(k.look)) Object.assign(vals, { lookX: k.look[0], lookY: k.look[1], lookZ: k.look[2], lookW: 1 }); else vals.lookW = 1; }
       for (const key in k) if (!['t', 'b', 'set', 'pose', 'expr', 'place', 'look'].includes(key)) vals[key] = k[key];
@@ -115,9 +115,10 @@ export class Episode {
 
   initWorld() {
     const ep = this.ep;
-    this.sets = { office: SETS.buildOffice(), showroom: SETS.buildShowroom(), street: SETS.buildStreet() };
+    const want = ep.sets ?? ['office', 'showroom', 'street'], B = { office: SETS.buildOffice, showroom: SETS.buildShowroom, street: SETS.buildStreet, home: SETS.buildHome };
+    this.sets = {}; for (const k of want) this.sets[k] = B[k]();
     for (const [k, s] of Object.entries(this.sets)) {
-      s.environment = this.envTex; s.environmentIntensity = { office: 0.55, showroom: 0.9, street: 0.45 }[k] * (ep.look?.env ?? 1);
+      s.environment = this.envTex; s.environmentIntensity = ({ office: 0.55, showroom: 0.9, street: 0.45, home: 0.3 }[k] ?? 0.5) * (ep.look?.env ?? 1);
       s.background = new THREE.Color(s.userData.bg ?? '#000');
     }
     this.actors = {};
@@ -129,8 +130,8 @@ export class Episode {
     this.objs = { kitoPhone: SETS.phone(), bossPhone: SETS.phone() };
     SETS.drawPhone(this.objs.kitoPhone, 'home'); SETS.drawPhone(this.objs.bossPhone, 'call');
     // hand + pen rig for the signature insert (re-uses Kito's materials)
-    const k = this.actors.kito, rig = this.sets.showroom.userData.handRig;
-    if (k?.isToon) rig.add(toonHand(k.spec));
+    const k = this.actors.kito, rig = this.sets.showroom?.userData.handRig;
+    if (!rig) { } else if (k?.isToon) rig.add(toonHand(k.spec));
     else if (k) {
       const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.25, 8, 20), k.topMat); fore.position.set(0.03, 0.28, -0.13); fore.rotation.x = 0.9; fore.rotation.z = -0.3;
       const hand = k.buildHand(-1, k.skin.plain); hand.group.position.set(0.012, 0.13, -0.02); hand.group.rotation.set(0.9, 0.3, -0.3);
@@ -174,9 +175,15 @@ export class Episode {
     return 0;
   }
 
+  speakAmt(who, t) {
+    let m = 0;
+    for (const L of this.ep.lines) { if (L.who !== who) continue; const d = this.voices[L.id]?.buffer?.duration ?? 1.4; m = Math.max(m, clamp(Math.min(t - L.t + 0.15, L.t + d + 0.35 - t) / 0.35, 0, 1)); }
+    return m;
+  }
+
   propsAt(t) {
     // replay prop events up to t (deterministic)
-    const st = { attach: { kitoPhone: 'none', bossPhone: 'none' }, screen: { kitoPhone: 'home', bossPhone: 'call' }, sign: 0, flash: 0, freshener: 0, door: 0 };
+    const st = { attach: { kitoPhone: 'none', bossPhone: 'none' }, screen: { kitoPhone: 'home', bossPhone: 'call' }, sign: 0, flash: 0, freshener: 0, door: 0, curtain: 0, lights: 0, brake: 0, drive: null };
     for (const p of this.ep.props) {
       if (p.t > t) break;
       if (p.kind === 'attach') { const [obj, to] = p.name.split('>'); st.attach[obj] = to; }
@@ -184,6 +191,15 @@ export class Episode {
       if (p.kind === 'sign') st.sign = clamp((t - p.t) / (p.arg ?? 1), 0, 1);
       if (p.kind === 'door') { const from = st.door; st.door = from + (+p.name - from) * ease(clamp((t - p.t) / (p.arg ?? 0.5), 0, 1)); }
       if (p.kind === 'flash') st.flash = Math.max(0, 1 - (t - p.t) / (p.arg ?? 0.25));
+      if (p.kind === 'curtain') { const from = st.curtain; st.curtain = from + (+p.name - from) * ease(clamp((t - p.t) / (p.arg ?? 1), 0, 1)); }
+      if (p.kind === 'lights') st.lights = +p.name;
+      if (p.kind === 'drive') { // car rolls from x0 to x1 (car's local +x), braking to a stop, with nose dive and rebound
+        const [x0, x1] = p.name.split('>').map(Number), D = p.arg ?? 3, u = clamp((t - p.t) / D, 0, 1), dx = x1 - x0;
+        const x = x0 + dx * (1 - (1 - u) * (1 - u)), dec = 2 * Math.abs(dx) / (D * D);
+        const after = Math.max(0, t - p.t - D), dive = Math.min(0.022, dec * 0.006);
+        const pitch = u < 1 ? dive * clamp(u * 6, 0, 1) : dive * Math.exp(-after * 4.5) * Math.cos(after * 11);
+        st.drive = { x, dist: x - x0, pitch }; st.brake = u > 0.25 && after < 0.6 ? 1 : 0;
+      }
     }
     return st;
   }
@@ -211,10 +227,12 @@ export class Episode {
       let la; for (const k of tr) { if (k.t > t) break; if (k.vals.lookW !== undefined) la = k.lookAt; }
       if (la === 'cam') { this.placeCamera(shot, lt); const c = this.camera.position; v.lookX = c.x; v.lookY = c.y; v.lookZ = c.z; }
       else if (la && this.actors[la]) { const p = this.actors[la].headWorld(new THREE.Vector3()); v.lookX = p.x; v.lookY = p.y; v.lookZ = p.z; }
+      v.speak = this.speakAmt(name, t);
       A.apply(v, t, this.talkAmp(name, t));
+      if (A.isToon) A.mesh.material.color.set(shot.tint ?? set.userData.toonTint ?? '#ffffff');
     }
     // car interior mode
-    const carObj = set.userData.car; if (carObj) SETS.setInterior(carObj, !!shot.interior);
+    const carObj = set.userData.car; if (carObj) SETS.setInterior(carObj, !!shot.interior, shot.glass);
     if (carObj?.userData.freshener) carObj.userData.freshener.rotation.z = Math.sin(t * 1.7) * 0.08;
     // props
     const ps = this.propsAt(t);
@@ -225,8 +243,14 @@ export class Episode {
       ob.visible = true; ob.position.set(...ap.pos); ob.rotation.set(...ap.rot);
       SETS.drawPhone(ob, ps.screen[id], t - (ps.screenT ?? 0));
     }
-    if (this.sets.office.userData.door) this.sets.office.userData.door.rotation.y = -ps.door * 1.45;
-    const sp = this.sets.showroom.userData;
+    if (this.sets.office?.userData.door) this.sets.office.userData.door.rotation.y = -ps.door * 1.45;
+    if (set.userData.setCurtain) set.userData.setCurtain(ps.curtain);
+    if (carObj?.userData.setLights) {
+      carObj.userData.setLights(!!ps.lights, ps.brake);
+      const b = set.userData.carBase;
+      if (b) { carObj.position.set(b[0] + (ps.drive ? ps.drive.x : 0), b[1], b[2]); SETS.poseCar(carObj, ps.drive?.dist ?? 0, ps.drive?.pitch ?? 0); }
+    }
+    const sp = this.sets.showroom?.userData ?? {};
     if (shot.set === 'showroom') {
       SETS.drawContract(sp.sigPaper, ps.sign);
       const [u, v] = SETS.sigPoint(ps.sign);
@@ -234,6 +258,7 @@ export class Episode {
       sp.pen.rotation.set(-0.5, 0, 0.35);
     }
     if (carObj?.userData.contract) SETS.drawContract(carObj.userData.contract, 1);
+    if (shot.page && set.userData.page2) SETS.drawPage(set.userData.page2, shot.page);
     // camera + post
     this.placeCamera(shot, lt);
     this.camera.updateMatrixWorld(true);
@@ -283,7 +308,7 @@ export class Episode {
   drawOverlay(t, ps) {
     // dialogue captions: English (word highlight) + Georgian underneath
     let line = null;
-    for (const L of this.ep.lines) { const d = this.voices[L.id]?.buffer?.duration ?? L.dur ?? 1.5; if (t >= L.t - 0.05 && t < L.t + d + 0.35) line = { ...L, d }; }
+    for (const L of this.ep.lines) { if (L.nocap) continue; const d = this.voices[L.id]?.buffer?.duration ?? L.dur ?? 1.5; if (t >= L.t - 0.05 && t < L.t + d + 0.35) line = { ...L, d }; }
     if (line && line.en && this.ep.captions === 'chunks') this.drawChunks(t, line);
     else if (line && line.en) {
       const key = line.id;
@@ -304,17 +329,11 @@ export class Episode {
       if (el.dataset.k !== key) { el.dataset.k = key; if (el === this.cardFin) { el.querySelector('.fen').textContent = c.en; el.querySelector('.fka').textContent = c.ka; } else el.innerHTML = `<div class="cen">${c.en.split(' ').map(w => `<span>${w}</span>`).join(' ')}</div><div class="cka">${c.ka}</div>`; }
       const a = clamp((t - c.t) / 0.25, 0, 1) * clamp((c.t + c.dur - t) / 0.2, 0, 1); el.style.opacity = a; el.style.transform = `scale(${0.94 + 0.06 * ease(clamp((t - c.t) / 0.3, 0, 1), 'out')})`;
     };
-    // end card: the episode's useful phrases, English + Georgian, revealed one by one
-    const phr = this.cardAt(t, 'phrases');
-    if (!phr) { this.cardPhr.style.opacity = 0; this.cardPhr.dataset.k = ''; }
-    else {
-      if (this.cardPhr.dataset.k !== 'p' + phr.t) {
-        this.cardPhr.dataset.k = 'p' + phr.t; const esc = v => v.replace(/</g, '&lt;');
-        this.cardPhr.innerHTML = `<div class="ph">${esc(phr.en)}<small>${esc(phr.ka)}</small></div>` + phr.items.map(([en, ka]) => `<div class="pi"><div class="pe">${esc(en)}</div><div class="pk">${esc(ka)}</div></div>`).join('');
-        this.phrItems = [...this.cardPhr.querySelectorAll('.pi')];
-      }
-      this.cardPhr.style.opacity = clamp((t - phr.t) / 0.3, 0, 1) * clamp((phr.t + phr.dur - t) / 0.3, 0, 1);
-      this.phrItems.forEach((el, i) => { const a = ease(clamp((t - phr.t - 0.3 - i * 0.22) / 0.3, 0, 1), 'out'); el.style.opacity = a; el.style.transform = `translateY(${(1 - a) * 24}px)`; });
+    const ph = this.cardAt(t, 'phrases'), pe = this.cardPhr;
+    if (!ph) { pe.style.opacity = 0; pe.dataset.k = ''; } else {
+      if (pe.dataset.k !== 'p' + ph.t) { pe.dataset.k = 'p' + ph.t; pe.innerHTML = `<div class="ph">${ph.en}</div><div class="phk">${ph.ka}</div>` + ph.items.map(([e, k]) => `<div class="it"><div class="ie">${e}</div><div class="ik">${k}</div></div>`).join(''); this.phrItems = [...pe.querySelectorAll('.it')]; }
+      pe.style.opacity = clamp((t - ph.t) / 0.35, 0, 1) * clamp((ph.t + ph.dur - t) / 0.3, 0, 1);
+      this.phrItems.forEach((el, i) => { const a = clamp((t - ph.t - 0.35 - i * 0.22) / 0.3, 0, 1); el.style.opacity = a; el.style.transform = `translateY(${(1 - ease(a, 'out')) * 24}px)`; });
     }
     setCard(this.cardTop, top, 'top' + top?.t); setCard(this.cardMid, mid, 'mid' + mid?.t); setCard(this.cardFin, fin, 'fin' + fin?.t);
     this.flash.style.opacity = ps.flash;

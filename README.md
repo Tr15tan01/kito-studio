@@ -8,7 +8,8 @@ Every episode is plain code: characters, sets, lighting, camera, captions, music
 index.html                     player (9:16, 1080×1920) — ?ep=<folder>  ?render=1 for frame export
 engine/engine.js               timeline compiler, director, camera, post-processing, captions
 engine/character.js            rigged procedural characters, poses (POSES) and faces (EXPR)
-engine/sets.js                 office, car dealership, street + car interior, phone, contract
+engine/sets.js                 office, car dealership, street, home (night house + living room), car interior, phone, contract
+engine/car.js                  realistic car: lofted body, glass + pillars, alloy wheels, lights, seams; poseCar() rolls wheels and pitches the body
 engine/audio.js                score (moods), SFX, ambience, ducking, voice playback, offline mixdown
 engine/textures.js             procedural textures (skin, fabric, wood, facades, skies…)
 episodes/<id>/episode.js       the script: cast, dialogue (EN + KA), cards, shot list
@@ -47,6 +48,14 @@ Modelled on the reference short: flat 2D characters standing inside a bright, to
 - A narrator (`narr`) carries the story between short, realistic character lines; music runs under everything (`music:bright` theme, `brightSoft`, `dream`, `awkward`, `sad`, `sting`, `button`), with `duck` controlling how much it drops under voices.
 - `look: { bloom: 0, lift: 0, noDof: true, noFog: true` gives the crisp, glow-free look; toon cutouts redraw only their on-screen part at full texture resolution.
 - `look: { sat, vig, grain, exposure: {set: value}, env, warm: {set: value} }` sets the per-episode grade.
+
+## Episode 2 additions (`episodes/kito/sleep-on-it`)
+- **Sophie** (`characters/sophie.js`): long hair, cardigan, skirt, lashes, lips; voice `bf_emma`. New toon look options: `hair: 'long'`, `top: 'cardigan'`, `skirt`, `lashes`, `lips`, `earrings`, `necklace`.
+- New toon poses: `armsCrossed holdMug sipMug explain shrug handOver hugPillow sleepCar readPapers pointSelf`; props `mug pillow blanket page`; one raised eyebrow (`brow1`), per-eye opening (`eyeL`, `eyeR`); expressions `deadpan unimpressed sarcastic oneBrow surprisedFlat asleep sheepish grin`.
+- Cutouts now breathe, sway, gesture while they speak and move their eyes on their own (all deterministic in time, safe for split rendering).
+- `sets: ['home']` builds only the sets an episode needs. Shot keys: `tint` (cutout color at night), `glass` (car window opacity), `page` (contract page 1–3 on the coffee table).
+- fx: `drive:x0>x1` (car rolls, brakes, nose-dives and rebounds; arg = seconds), `lights:1|0`, `curtain:0..1`; sfx `engine cardoor crickets dog paper sip brake pillow`; ambience `night`, `living`.
+- A dialogue line with `nocap: true` is spoken without captions (e.g. when a time card already shows it).
 
 ## Make a new episode from a topic
 
