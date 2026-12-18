@@ -67,6 +67,35 @@ body.render #wrap{place-items:start}
 .cap.chunks[data-who=sales] .en{color:#ffc1b5}
 .cap.chunks .ka{margin-top:30px;font-size:58px;line-height:1.28;padding:12px 30px 16px;background:rgba(20,14,10,.72);border-bottom-width:6px}
 .cap.chunks[data-who=narr] .ka{border-color:#e6e1d8}
+/* ---- overlays used by English After Dark (fx canvas, phrase pill, title card) and the after-dark theme */
+.fxc{position:absolute;inset:0;width:100%;height:100%}
+.pill{position:absolute;left:50%;top:250px;transform:translateX(-50%);opacity:0;text-align:center;white-space:nowrap;padding:18px 40px 20px;border-radius:26px;background:rgba(14,8,26,.82);border:4px solid #ff4fa3;box-shadow:0 0 30px rgba(255,79,163,.55),inset 0 0 18px rgba(255,79,163,.25)}
+.pill .pe{font:900 64px/1.05 Montserrat,sans-serif;color:#fff;text-shadow:0 0 18px rgba(255,79,163,.9)}
+.pill .pk{margin-top:8px;font:800 40px/1.25 'Noto Sans Georgian',sans-serif;color:#9ff3ff}
+.card.ttl{top:640px}
+.card.ttl .t1{font:900 128px/0.98 Montserrat,sans-serif;color:#fff;letter-spacing:4px;text-shadow:0 0 22px #ff3d8b,0 0 60px #ff3d8b,0 0 4px #fff}
+.card.ttl .t2{margin-top:56px;font:900 62px/1.1 Montserrat,sans-serif;color:#9ff3ff;letter-spacing:6px;text-shadow:0 0 24px rgba(61,242,255,.9)}
+.card.ttl .t3{margin-top:30px;font:800 48px/1.3 'Noto Sans Georgian',sans-serif;color:#ffd1e8}
+.theme-afterdark{--y:#ff4fa3}
+.theme-afterdark .card.top .cen span{background:rgba(8,6,16,.9);border:3px solid rgba(255,255,255,.12)}
+.theme-afterdark .card.top .cen span:nth-last-child(-n+2){background:#ff3d8b;color:#fff;box-shadow:0 0 26px rgba(255,61,139,.8)}
+.theme-afterdark .card.mid .cen{color:#fff;-webkit-text-stroke:0;text-shadow:0 0 20px #3df2ff,0 0 50px #3df2ff;font-size:96px}
+.theme-afterdark .card.mid .cka{color:#ffd1e8;-webkit-text-stroke:0;text-shadow:0 4px 20px #000}
+.theme-afterdark .card.phr .ph{color:#ff6fb5;text-shadow:0 0 24px rgba(255,61,139,.8)}
+.theme-afterdark .card.phr .it{border-left-color:#3df2ff;background:rgba(120,90,255,.12)}
+.theme-afterdark .card.phr .ik{color:#9ff3ff}
+.theme-afterdark .card.phr .ie{font-size:50px}
+.theme-afterdark .cap.chunks .en{-webkit-text-stroke:16px #120c1c;text-shadow:0 8px 0 rgba(10,4,20,.6)}
+.theme-afterdark .cap.chunks .ka{background:rgba(12,8,24,.78);border-color:#ff4fa3}
+.cap.chunks[data-who=night] .en{color:#fff}
+.cap.chunks[data-who=night] .ka{border-color:#e6e1f8}
+.cap.chunks[data-who=alto] .en{color:#9ff3ff}
+.cap.chunks[data-who=alto] .ka{border-color:#3df2ff}
+.cap.chunks[data-who=dre] .en{color:#ffb3c9}.cap.chunks[data-who=dre] .ka{border-color:#ff6b8f}
+.cap.chunks[data-who=mook] .en{color:#ffe08a}.cap.chunks[data-who=mook] .ka{border-color:#ffc14d}
+.cap.chunks[data-who=tiny] .en{color:#d2c2ff}.cap.chunks[data-who=tiny] .ka{border-color:#a98bff}
+.cap.chunks[data-inner="1"] .en{font-style:italic;color:#fff;-webkit-text-stroke:14px #3a0a1e;text-shadow:0 0 30px rgba(255,40,90,.8)}
+.cap.chunks[data-inner="1"] .ka{border-color:#ff2a5a;font-style:italic}
 @media (prefers-reduced-motion:reduce){.cap .en span.now{transform:none}}
 </style>
 </head>

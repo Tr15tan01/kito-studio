@@ -1,0 +1,23 @@
+[
+["N1", "night", "Alto had one simple rule: never look for trouble."],
+["D1", "dre", "Yo! Where you going, man?"],
+["A1", "alto", "Just heading home."],
+["A1b", "alto", "What's up?"],
+["M1", "mook", "Why you walking around here this late?"],
+["A2", "alto", "Didn't realize the streets had a curfew."],
+["D2", "dre", "You think you're funny?"],
+["I1", "alto", "Oh... we're doing this? Alright.", "", 0.86],
+["I2", "alto", "Should've stayed home, bro.", "", 0.86],
+["D3", "dre", "Yo! I'm talking to you!"],
+["A3", "alto", "Yeah, I heard you, bro."],
+["M2", "mook", "So, what's your problem?"],
+["A4", "alto", "None whatsoever. I'm just trying to get home."],
+["D4", "dre", "Then keep it moving."],
+["A5", "alto", "That's the plan, man."],
+["A5b", "alto", "No hard feelings."],
+["T1", "tiny", "Whatever, man."],
+["A6", "alto", "Stay safe, boys."],
+["A7", "alto", "Easy night.", "", 0.82],
+["N2", "night", "He won the fight."],
+["N3", "night", "Just not the one in his head."]
+]
