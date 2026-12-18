@@ -41,6 +41,17 @@ export default {
     N8: { who: 'narr', en: 'The first payment was due tomorrow.', ka: 'პირველი გადასახადი ხვალ იყო გადასახდელი.' },
   },
   cards: {
+    phrases: { style: 'phrases', en: 'USEFUL PHRASES', ka: 'სასარგებლო ფრაზები', dur: 9.0, items: [
+      ["I'll keep it short.", 'მოკლედ გეტყვი.'],
+      ["We're giving you a raise.", 'ხელფასს გიზრდით.'],
+      ["That's really great news!", 'ეს მართლა შესანიშნავი ამბავია!'],
+      ['Shall we go ahead with…?', 'გავაგრძელოთ…?'],
+      ["Absolutely. Let's do it!", 'რა თქმა უნდა. მოდი, გავაკეთოთ!'],
+      ["There's been a mistake.", 'შეცდომა მოხდა.'],
+      ['It was a misunderstanding.', 'ეს გაუგებრობა იყო.'],
+      ['Congratulations on the car.', 'მანქანა გილოცავ.'],
+      ['The payment is due tomorrow.', 'გადასახადი ხვალ უნდა გადაიხადო.'],
+    ] },
     final: { style: 'final', en: "NEVER SPEND A RAISE YOU HAVEN'T RECEIVED.", ka: 'არ დახარჯო ხელფასის მატება, რომელიც ჯერ არ მიგიღია.', dur: 2.8 },
   },
   shots: [
@@ -165,9 +176,13 @@ export default {
       cam: { p: [3.0, 1.5, -0.42], p2: [2.7, 1.46, -0.42], l: [-0.3, 1.1, -0.4], fov: 19 },
       do: { kito: [[0, { pose: 'drive', expr: 'sad', look: AHEAD, sweat: 0, b: 0.5 }], [2.0, { expr: 'forced', b: 0.5 }]] },
       say: [[0.3, 'K9']], fx: [[0, 'sfx:hangup'], [0.1, 'attach:kitoPhone>mount'], [0.1, 'screen:kitoPhone>home'], [0.1, 'music:sad']] },
-    { dur: 4.6, set: 'street', interior: true, amb: 'car',
+    { dur: 5.6, set: 'street', interior: true, amb: 'car',
       cam: { obj: 'car', p: [0.3, 1.22, -0.2], p2: [0.33, 1.21, -0.17], l: [0.52, 1.15, -0.08], fov: 28, ease: 'out' },
       say: [[0.25, 'N8']],
-      fx: [[0, 'screen:kitoPhone>loan'], [0.05, 'sfx:ding'], [1.7, 'music:sting'], [1.85, 'card:final'], [3.9, 'music:button']] },
+      fx: [[0, 'screen:kitoPhone>loan'], [0.05, 'sfx:ding'], [2.65, 'music:sting'], [2.8, 'card:final'], [4.85, 'music:button']] },
+    // ================= END CARD — the episode's useful phrases
+    { dur: 9.0, set: 'street', interior: true, amb: 'none',
+      cam: { obj: 'car', p: [0.33, 1.21, -0.17], l: [0.52, 1.15, -0.08], fov: 28, shake: 0.2 },
+      fx: [[0, 'card:phrases'], [0.2, 'music:brightSoft', 0.55]] },
   ],
 };

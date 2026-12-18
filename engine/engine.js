@@ -147,7 +147,7 @@ export class Episode {
       <div class="cap"><div class="en"></div><div class="ka"></div></div><div class="flash"></div>`;
     this.root.appendChild(o); this.ov = o;
     this.capEn = o.querySelector('.en'); this.capKa = o.querySelector('.ka'); this.cap = o.querySelector('.cap');
-    this.cardTop = o.querySelector('.card.top'); this.cardMid = o.querySelector('.card.mid'); this.cardFin = o.querySelector('.card.fin'); this.cardPhr = o.querySelector('.card.phr'); this.flash = o.querySelector('.flash');
+    this.cardTop = o.querySelector('.card.top'); this.cardMid = o.querySelector('.card.mid'); this.cardFin = o.querySelector('.card.fin'); this.flash = o.querySelector('.flash'); this.cardPhr = o.querySelector('.card.phr');
   }
 
   async loadVoices(base, onProgress) {
@@ -269,9 +269,9 @@ export class Episode {
     this.grade.uniforms.lift.value = this.ep.look?.lift ?? 0.02;
     const dof = this.ep.look?.noDof ? 0 : (shot.dof ?? 0); this.bokeh.enabled = dof > 0;
     if (dof > 0) { this.bokeh.uniforms.focus.value = this.camera.position.distanceTo(this.lookPoint); this.bokeh.uniforms.aperture.value = dof * 0.001; this.bokeh.uniforms.maxblur.value = 0.012; }
-    const fin = this.cardAt(t, 'final'), phr = this.cardAt(t, 'phrases');
+    const fin = this.cardAt(t, 'final'), phrC = this.cardAt(t, 'phrases');
     this.grade.uniforms.time.value = t; this.grade.uniforms.warm.value = shot.warm ?? (shot.set === 'street' ? 0.6 : shot.set === 'office' ? 0.25 : 0);
-    this.grade.uniforms.fade.value = phr ? clamp(0.62 + (t - phr.t) / 0.5 * 0.26, 0, 0.88) : fin ? clamp((t - fin.t) / 0.6, 0, 0.62) : 0;
+    this.grade.uniforms.fade.value = phrC ? 0.93 : fin ? clamp((t - fin.t) / 0.6, 0, 0.62) : 0;
     this.grade.uniforms.sat.value = shot.sat ?? this.ep.look?.sat ?? 1.08;
     this.grade.uniforms.vig.value = this.ep.look?.vig ?? 0.35; this.grade.uniforms.grain.value = this.ep.look?.grain ?? 0.035;
     if (this.ep.look?.warm !== undefined && shot.warm === undefined) this.grade.uniforms.warm.value = this.ep.look.warm[shot.set] ?? 0;
