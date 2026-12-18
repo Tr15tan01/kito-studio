@@ -31,7 +31,7 @@ Series for 18–25. Real slang and informal English, late-night city vibe. Same 
 - **Slang card**: a small neon pill pops up next to the caption showing the slang word with its Georgian meaning
 - Music: a new `lofi` theme as the series theme (in place of `bright`). The other cues stay as in Kito.
 
-## Script (~55 s)
+## Script (~55 s) — short version; the detailed shot-by-shot version is in `SCRIPT.md`
 
 | # | Shot | Line | Music / card |
 |---|------|------|--------------|
