@@ -2,6 +2,7 @@
 // big white round head with a thick dark outline, dot eyes, short brow strokes, flat-colored torso,
 // stick limbs. Drawn every frame on a canvas that is shown on a camera-facing billboard.
 import * as THREE from 'three';
+import { ANIME_POSES, ANIME_DEF, drawAnime } from './anime.js';
 
 const OL = '#2e2019';
 const W = 2.2, H = 2.0, CW = 2200, CH = 2000, PPM = CW / W, TEX = 2048; // world size of the billboard and canvas size
@@ -40,7 +41,8 @@ export const POSES2D = {
   readPapers: { ra1: 12, ra2: -125, la1: 12, la2: -125, papers: 1 },
   pointSelf: { ra1: 12, ra2: -150, la1: 22, la2: -60 },
 };
-export const DEF2D = { walk: 0, nudge: 0, ra1: 8, ra2: 4, la1: 8, la2: 4, phone: 0, phoneFace: 0, papers: 0, fist: 0, sweat: 0, sparkle: 0, mug: 0, pillow: 0, blanket: 0, brow1: 0, eyeL: 1, eyeR: 1, speak: 0, page: 0 };
+Object.assign(POSES2D, ANIME_POSES);
+export const DEF2D = { ...ANIME_DEF, walk: 0, nudge: 0, ra1: 8, ra2: 4, la1: 8, la2: 4, phone: 0, phoneFace: 0, papers: 0, fist: 0, sweat: 0, sparkle: 0, mug: 0, pillow: 0, blanket: 0, brow1: 0, eyeL: 1, eyeR: 1, speak: 0, page: 0 };
 
 export class Toon {
   constructor(spec) {
@@ -63,13 +65,13 @@ export class Toon {
     this.ph = [r() * 6, r() * 6, r() * 6];
     this.p = null; this.talk = 0; this.t = 0;
   }
-  headY(sit) { return 1.5 - 0.36 * sit; }
+  headY(sit) { return this.spec.style === 'anime' ? 1.6 - 0.42 * (this.p?.crouch ?? 0) : 1.5 - 0.36 * sit; }
   headWorld(out = new THREE.Vector3()) { const sit = this.p?.sit ?? 0; return out.set(this.group.position.x, this.group.position.y + this.headY(sit), this.group.position.z); }
 
   apply(p, t, talk = 0) {
     this.p = p; this.t = t; this.talk = talk;
     this.group.position.set(p.px, p.py, p.pz); this.group.rotation.y = p.ry;
-    this.blob.visible = p.sit < 0.5;
+    this.blob.visible = p.sit < 0.5 && Math.abs(p.tilt ?? 0) < 0.6; this.blob.position.y = 0.012 - (p.py ?? 0); this.blob.scale.setScalar(1 / (1 + Math.max(0, p.py ?? 0) * 2));
   }
 
   // called after the camera is placed: face the camera and draw
@@ -78,6 +80,8 @@ export class Toon {
     const wp = this.group.getWorldPosition(new THREE.Vector3());
     const yaw = Math.atan2(cam.position.x - wp.x, cam.position.z - wp.z);
     this.pivot.rotation.y = yaw - this.group.rotation.y;
+    // camera behind the character (relative to its facing ry) -> draw the back view (anime style)
+    const ry = this.group.rotation.y; this.back = this.spec.style === 'anime' && (Math.sin(ry) * (cam.position.x - wp.x) + Math.cos(ry) * (cam.position.z - wp.z)) < -0.3 * Math.hypot(cam.position.x - wp.x, cam.position.z - wp.z);
     const D = Math.hypot(cam.position.x - wp.x, cam.position.z - wp.z), nd = Math.min(p.nudge ?? 0, D * 0.6);
     if (nd > 0) {
       const k = (D - nd) / D, w = cam.position.clone().add(wp.clone().sub(cam.position).multiplyScalar(k));
@@ -118,7 +122,7 @@ export class Toon {
     }
     const m = 0.04;
     let w = ok ? [Math.max(-W / 2, u0 - m), Math.min(W / 2, u1 + m), Math.max(0, v0 - m), Math.min(H, v1 + m)] : [-W / 2, W / 2, 0, H];
-    if (w[1] - w[0] < 0.15 || w[3] - w[2] < 0.15) w = [-W / 2, W / 2, 0, H];
+    if (w[1] - w[0] < 0.012 || w[3] - w[2] < 0.012) w = [-W / 2, W / 2, 0, H];
     this.win = w;
     this.mesh.scale.set(w[1] - w[0], w[3] - w[2], 1); this.mesh.position.set((w[0] + w[1]) / 2, (w[2] + w[3]) / 2, 0);
   }
@@ -147,6 +151,7 @@ export class Toon {
     const [u0, u1, v0, v1] = this.win, ax = TEX / ((u1 - u0) * PPM), ay = TEX / ((v1 - v0) * PPM);
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, TEX, TEX);
     x.setTransform(ax, 0, 0, ay, -(CW / 2 + u0 * PPM) * ax, -Y(v1) * ay);
+    if (s.style === 'anime') { drawAnime(this, x, p, lx, ly, X(0), Y(0), PPM); return; }
     const sit = clamp(p.sit, 0, 1), drop = 0.36 * sit;
     const bob = Math.sin(t * 2 * Math.PI / 3.6 + this.ph[0]) * 0.004 + p.bounce * Math.abs(Math.sin(t * 9)) * 0.02 + (p.walk ?? 0) * Math.abs(Math.sin(t * 9)) * 0.018;
     const breath = Math.sin(t * 2 * Math.PI / 3.9 + this.ph[2]) * 0.005;
