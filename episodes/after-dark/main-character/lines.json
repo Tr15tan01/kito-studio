@@ -1,0 +1,22 @@
+[
+["N1", "night", "This is the busiest crossing in the city."],
+["N2", "night", "And this is Alto."],
+["N3", "night", "In ten seconds, he goes viral."],
+["G1", "gio", "Why do you always walk like you're in a movie?"],
+["A1", "alto", "Main character energy."],
+["N4", "night", "A lady has been crossing this road... for a while."],
+["K1", "nika", "Come on, lady..."],
+["K2", "nika", "Lady! It's green!", 1.12, null, "angry"],
+["N6", "night", "Alto never gets involved."],
+["N7", "night", "But tonight... he got involved."],
+["A2", "alto", "Hold this."],
+["K3", "nika", "Bro! Move!", 1.1, null, "angry"],
+["A3", "alto", "Nah.", 0.9, "nˈaː."],
+["G3", "gio", "No way. He's so unbothered."],
+["T1", "nata", "Thanks, sweetie, but gotta run now. Later, bestie!"],
+["K4", "nika", "She can run?!"],
+["G4", "gio", "So... hero, or meme?"],
+["A4", "alto", "It is what it is.", 0.92],
+["N8", "night", "Two million views. Not as a hero."],
+["A5", "alto", "Main character energy.", 0.9]
+]

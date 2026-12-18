@@ -63,7 +63,23 @@ export const EXPR = {
   awkward: { smile: 0.3, browUp: 0.2, browIn: 0, browSad: 0.65, eyeOpen: 0.95, squint: 0.2, jaw: 0, pout: 0.2 },
   salesSmile: { smile: 1, browUp: 0.45, browIn: 0, browSad: 0, eyeOpen: 0.95, squint: 0.3, jaw: 0.12 },
   wince: { smile: -0.2, browUp: 0, browIn: 0.5, browSad: 0.5, eyeOpen: 0.45, squint: 0.6, jaw: 0, pout: 0.3 },
-  deadpan: { smile: 0, browUp: 0, browIn: 0.05, browSad: 0, eyeOpen: 0.66, squint: 0.15, jaw: 0, mustDroop: 0 },
+  // English After Dark
+  chill: { smile: 0.06, browUp: 0, browIn: 0.12, browSad: 0, eyeOpen: 0.62, squint: 0.2, jaw: 0, mustDroop: 0, pout: 0 },
+  deadpan: { smile: -0.05, browUp: 0, browIn: 0.05, browSad: 0.1, eyeOpen: 0.58, squint: 0.15, jaw: 0, pout: 0 },
+  focused: { smile: -0.08, browUp: 0, browIn: 0.55, browSad: 0, eyeOpen: 0.55, squint: 0.4, jaw: 0, pout: 0 },
+  smirk: { smile: 0.42, browUp: 0.1, browIn: 0, browSad: 0, eyeOpen: 0.64, squint: 0.3, jaw: 0, pout: 0 },
+  crack: { smile: -0.05, browUp: 0.55, browIn: 0, browSad: 0.1, eyeOpen: 0.75, squint: 0, jaw: 0, pout: 0 },
+  impatient: { smile: -0.35, browUp: 0, browIn: 0.75, browSad: 0, eyeOpen: 0.85, squint: 0.35, jaw: 0, mustDroop: 0.1 },
+  furious: { smile: -0.5, browUp: 0, browIn: 1, browSad: 0, eyeOpen: 0.85, squint: 0.45, jaw: 0.8, mustDroop: 0 },
+  yell: { smile: -0.2, browUp: 0, browIn: 0.9, browSad: 0, eyeOpen: 0.9, squint: 0.2, jaw: 0.55, mustDroop: 0 },
+  panic: { smile: -0.3, browUp: 1, browIn: 0, browSad: 0.4, eyeOpen: 1.5, squint: 0, jaw: 0.45, mustDroop: 0.3 },
+  sweet: { smile: 0.85, browUp: 0.35, browIn: 0, browSad: 0.1, eyeOpen: 0.0, squint: 0, jaw: 0, mustDroop: 0 },
+  sweetOpen: { smile: 0.75, browUp: 0.35, browIn: 0, browSad: 0.15, eyeOpen: 0.8, squint: 0.2, jaw: 0, mustDroop: 0 },
+  stunned: { smile: 0, browUp: 0.9, browIn: 0, browSad: 0.1, eyeOpen: 1.38, squint: 0, jaw: 0.35, mustDroop: 0 },
+  determined: { smile: 0.35, browUp: 0, browIn: 0.8, browSad: 0, eyeOpen: 0.85, squint: 0.35, jaw: 0, mustDroop: 0 },
+  amazed: { smile: 0.45, browUp: 0.9, browIn: 0, browSad: 0, eyeOpen: 1.3, squint: 0, jaw: 0.3, mustDroop: 0 },
+  soft: { smile: 0.55, browUp: 0.3, browIn: 0, browSad: 0.25, eyeOpen: 0.75, squint: 0.2, jaw: 0, mustDroop: 0 },
+  // Sleep On It
   unimpressed: { smile: -0.12, browUp: 0, browIn: 0.2, browSad: 0.1, eyeOpen: 0.6, squint: 0.25, jaw: 0 },
   sarcastic: { smile: 0.38, browUp: 0.05, browIn: 0, browSad: 0, eyeOpen: 0.64, squint: 0.3, jaw: 0, brow1: 0.8 },
   oneBrow: { smile: 0, browUp: 0, browIn: 0.1, browSad: 0, eyeOpen: 0.75, squint: 0.1, jaw: 0, brow1: 1 },
@@ -510,7 +526,7 @@ export function evalTrack(keys, t) {
   for (let i = 0; i < keys.length; i++) {
     const k = keys[i]; if (k.t > t) break;
     const tn = i + 1 < keys.length ? Math.min(keys[i + 1].t, t) : t;
-    const b = k.b ?? 0.35; const a = b <= 0 ? 1 : ease(clamp((tn - k.t) / b, 0, 1));
+    const b = k.b ?? 0.35, u = clamp((tn - k.t) / Math.max(b, 1e-6), 0, 1); const a = b <= 0 ? 1 : k.ease === 'linear' ? u : k.ease === 'walk' ? walkEase(u) : k.ease === 'out' ? 1 - Math.pow(1 - u, 2) : k.ease === 'in' ? u * u : ease(u);
     const nv = { ...v };
     for (const key in k.vals) { const target = k.vals[key]; nv[key] = typeof target === 'number' && !k.snap?.includes(key) ? v[key] + (target - v[key]) * a : target; }
     v = nv;
@@ -518,3 +534,5 @@ export function evalTrack(keys, t) {
   return v;
 }
 const ease = x => x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
+// 'walk': steady speed with short speed-up / slow-down ramps (a person setting off and stopping)
+const walkEase = (u, r = 0.15) => u < r ? u * u / (2 * r * (1 - r)) : u > 1 - r ? 1 - (1 - u) * (1 - u) / (2 * r * (1 - r)) : (u - r / 2) / (1 - r);

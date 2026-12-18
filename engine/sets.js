@@ -135,7 +135,7 @@ export function car(color = '#b3121f', opts = {}) {
   return g;
 }
 
-function addInterior(g, W) {
+export function addInterior(g, W, o = {}) {
   const I = new THREE.Group(); (g.userData.body ?? g).add(I); g.userData.interior = I;
   const lea = T.leather('#2b2623', 9); const seatM = M({ map: lea.map, normalMap: lea.normalMap, roughness: 0.42, clearcoat: 0.35, clearcoatRoughness: 0.4, sheen: 0.4 });
   const dashM = M({ color: '#1d1e21', roughness: 0.55, clearcoat: 0.2 });
@@ -189,14 +189,14 @@ function addInterior(g, W) {
   // contract on passenger seat
   const c = contract(0.3, 0.4); c.rotation.x = -Math.PI / 2; c.rotation.z = Math.PI / 2 + 0.25; c.position.set(-0.32, 0.5, 0.4); I.add(c); g.userData.contract = c;
   // roof liner
-  const liner = box(1.05, 0.03, 1.05, M({ color: '#cfc8bd', roughness: 0.95 })); liner.position.set(-0.62, 1.54, 0); I.add(liner);
+  const liner = box(o.linerL ?? 1.05, 0.03, o.linerW ?? 1.05, M({ color: '#cfc8bd', roughness: 0.95 })); liner.position.set(o.linerX ?? -0.62, o.linerY ?? 1.54, 0); I.add(liner);
   I.visible = true;
 }
 
 export function setInterior(c, inside, glass) {
   // hide the outer shell that blocks interior cameras
-  c.userData.lower.visible = !inside;
-  c.userData.glassMat.opacity = glass ?? (inside ? 0.06 : c.userData.glassOpacity);
+  c.userData.lower.visible = !inside; if (c.userData.roof) c.userData.roof.visible = true;
+  const gm = c.userData.glassMat ?? c.userData.glass?.material; if (gm) gm.opacity = glass ?? (inside ? 0.06 : c.userData.glassOpacity ?? 0.72);
 }
 
 // ---------------------------------------------------------------- sets
