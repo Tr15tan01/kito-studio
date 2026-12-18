@@ -24,3 +24,9 @@ Vertical 9:16 comedy shorts (about 50–60 s) for Georgian learners of English, 
 4. Render once: `node tools/render.js <frames-dir> 30 <worker> 4 <series>/<slug>` with workers 0–3 in parallel (restart any stalled worker; it skips finished frames), then
    `ffmpeg -framerate 30 -i <dir>/f%05d.jpg -i <dir>/audio.wav -c:v libx264 -pix_fmt yuv420p -crf 17 -preset slow -tune animation -c:a aac -b:a 192k -shortest -movflags +faststart KITO_<Title>.mp4`
 5. Send the MP4; keep chat replies short.
+
+## Series 2 — English After Dark (`episodes/after-dark/`)
+- Slang for 18–25. Night Tbilisi set `tbilisi` (`engine/city.js`): avenue, zebra crossing, signals, taxi (`ride: 'car'` to seat a toon), smoke, filming crowd; per-shot `city: {...}` keys are documented at the top of the set builder.
+- Cast: alto (hood, lime captions), gio (films everything), nika (taxi driver), nata (his mum), narrator `night` (`narrator: 'night'`).
+- Extra cards (`engine/ui.js`): `title` (neon), `slang`, `phone` (`mode: 'feed'` views counter + comments, `mode: 'chat'`). Music: `lofi` / `lofiLow` theme, `hero` for the standoff.
+- Template: `episodes/after-dark/main-character/`. Quick checks: `node tools/stills.js <series/ep> <outdir> shots 0.4`.

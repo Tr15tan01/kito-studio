@@ -11,8 +11,11 @@ import { Character, evalTrack, POSES, EXPR, DEFAULTS } from './character.js';
 import { Toon, POSES2D, DEF2D } from './toon.js';
 for (const k in DEF2D) if (!(k in DEFAULTS)) DEFAULTS[k] = DEF2D[k];
 import * as SETS from './sets.js';
+import { buildTbilisi } from './city.js';
+import { ExtraUI } from './ui.js';
 import { scheduleAll, envelope, renderOffline } from './audio.js';
 
+const isNarr = (ep, who) => who === 'narr' || who === ep.narrator;
 const ease = (x, k = 'inout') => k === 'linear' ? x : k === 'out' ? 1 - Math.pow(1 - x, 3) : k === 'in' ? x * x * x : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 
@@ -30,7 +33,7 @@ export function fitShots(ep, durs, gap = 0.15) {
       changed = true; break;
     }
     // the last line of a shot that is followed by a shot of another speaker should end inside its shot
-    if (!changed) { let t2 = 0; shots.forEach(s => { for (const x of s.say) { const end = x[0] + (durs[x[1]] ?? 1.5) + 0.2; if (ep.dialogue[x[1]].who !== 'narr' && end > s.dur) { s.dur = +end.toFixed(2); changed = true; } } t2 += s.dur; }); }
+    if (!changed) { let t2 = 0; shots.forEach(s => { for (const x of s.say) { const end = x[0] + (durs[x[1]] ?? 1.5) + 0.2; if (!isNarr(ep, ep.dialogue[x[1]].who) && end > s.dur) { s.dur = +end.toFixed(2); changed = true; } } t2 += s.dur; }); }
     if (!changed) break;
   }
   return { ...ep, shots };
@@ -50,7 +53,7 @@ export function compile(ep) {
       const [kind, name] = fx.split(':');
       if (kind === 'sfx') out.sfx.push({ t: t + at, name, dur: arg });
       else if (kind === 'music') out.music.push({ t: t + at, mood: name, intensity: arg });
-      else if (kind === 'card') out.cards.push({ t: t + at, ...ep.cards[name], dur: arg ?? ep.cards[name].dur });
+      else if (kind === 'card') out.cards.push({ t: t + at, ...ep.cards[name], dur: arg === 'shot' ? s.dur - at : arg ?? ep.cards[name].dur });
       else out.props.push({ t: t + at, kind, name, arg });
     }
     t += s.dur;
@@ -62,7 +65,7 @@ export function compile(ep) {
     out.tracks[who].sort((a, b) => a.t - b.t);
     out.tracks[who] = out.tracks[who].map(k => {
       const vals = {}; const snap = [];
-      if (k.pose) Object.assign(vals, { phone: 0, phoneFace: 0, papers: 0, fist: 0, scribble: 0, fidget: 0 }, POSES[k.pose], POSES2D[k.pose]);
+      if (k.pose) Object.assign(vals, { phone: 0, phoneFace: 0, papers: 0, fist: 0, scribble: 0, fidget: 0, cup: 0, cupR: 0, palm: 0, pocket: 0, trolley: 0 }, POSES[k.pose], POSES2D[k.pose]);
       if (k.expr) Object.assign(vals, EXPR[k.expr]);
       if (k.place) { const [x, y, z, ry] = k.place; Object.assign(vals, { px: x, py: y, pz: z, ry }); snap.push('px', 'py', 'pz', 'ry'); }
       if (k.look !== undefined) { if (k.look === null) vals.lookW = 0; else if (Array.isArray(k.look)) Object.assign(vals, { lookX: k.look[0], lookY: k.look[1], lookZ: k.look[2], lookW: 1 }); else vals.lookW = 1; }
@@ -115,22 +118,27 @@ export class Episode {
 
   initWorld() {
     const ep = this.ep;
-    this.sets = { office: SETS.buildOffice(), showroom: SETS.buildShowroom(), street: SETS.buildStreet() };
+    // build only the sets this episode uses
+    const builders = { office: SETS.buildOffice, showroom: SETS.buildShowroom, street: SETS.buildStreet, tbilisi: buildTbilisi };
+    const used = new Set(ep.shots.map(s => s.set)); this.sets = {};
+    for (const k of used) this.sets[k] = builders[k](ep);
     for (const [k, s] of Object.entries(this.sets)) {
-      s.environment = this.envTex; s.environmentIntensity = { office: 0.55, showroom: 0.9, street: 0.45 }[k] * (ep.look?.env ?? 1);
-      s.background = new THREE.Color(s.userData.bg ?? '#000');
+      s.environment = s.userData.env ?? this.envTex; s.environmentIntensity = ({ office: 0.55, showroom: 0.9, street: 0.45 }[k] ?? s.userData.envI ?? 0.5) * (ep.look?.env ?? 1);
+      if (!s.background) s.background = new THREE.Color(s.userData.bg ?? '#000');
     }
     this.actors = {};
     for (const [name, spec] of Object.entries(ep.cast)) this.actors[name] = spec.style === 'toon' ? new Toon({ name, ...spec }) : new Character({ name, ...spec });
     this.toon = Object.values(this.actors).some(a => a.isToon);
+    if (ep.look?.toonTint) for (const A of Object.values(this.actors)) if (A.isToon) A.mesh.material.color.set(ep.look.toonTint);
     if (ep.look?.noFog) for (const s of Object.values(this.sets)) s.fog = null;
     if (ep.look?.light) for (const s of Object.values(this.sets)) s.traverse(o => { if (o.isLight) o.intensity *= ep.look.light; });
     // phones
     this.objs = { kitoPhone: SETS.phone(), bossPhone: SETS.phone() };
     SETS.drawPhone(this.objs.kitoPhone, 'home'); SETS.drawPhone(this.objs.bossPhone, 'call');
     // hand + pen rig for the signature insert (re-uses Kito's materials)
-    const k = this.actors.kito, rig = this.sets.showroom.userData.handRig;
-    if (k?.isToon) rig.add(toonHand(k.spec));
+    const k = this.actors.kito, rig = this.sets.showroom?.userData.handRig;
+    if (!rig) { }
+    else if (k?.isToon) rig.add(toonHand(k.spec));
     else if (k) {
       const fore = new THREE.Mesh(new THREE.CapsuleGeometry(0.052, 0.25, 8, 20), k.topMat); fore.position.set(0.03, 0.28, -0.13); fore.rotation.x = 0.9; fore.rotation.z = -0.3;
       const hand = k.buildHand(-1, k.skin.plain); hand.group.position.set(0.012, 0.13, -0.02); hand.group.rotation.set(0.9, 0.3, -0.3);
@@ -145,6 +153,9 @@ export class Episode {
       <div class="card top"></div><div class="card mid"></div><div class="card fin"><div class="fen"></div><div class="fka"></div><div class="brand">KITO</div></div><div class="card phr"></div>
       <div class="cap"><div class="en"></div><div class="ka"></div></div><div class="flash"></div>`;
     this.root.appendChild(o); this.ov = o;
+    if (this.ep.theme) for (const [k, v] of Object.entries(this.ep.theme)) this.root.style.setProperty(k, v);
+    if (this.ep.brand) o.querySelector('.brand').textContent = this.ep.brand;
+    this.ui = new ExtraUI(o, this.ep);
     this.capEn = o.querySelector('.en'); this.capKa = o.querySelector('.ka'); this.cap = o.querySelector('.cap');
     this.cardTop = o.querySelector('.card.top'); this.cardMid = o.querySelector('.card.mid'); this.cardFin = o.querySelector('.card.fin'); this.flash = o.querySelector('.flash'); this.cardPhr = o.querySelector('.card.phr');
   }
@@ -200,6 +211,7 @@ export class Episode {
     t = clamp(t, 0, this.ep.duration - 1e-3); this.t = t;
     const shot = this.shotAt(t), set = this.sets[shot.set];
     const lt = (t - shot.t) / shot.dur;
+    set.userData.update?.({ t, lt: t - shot.t, shot, ep: this.ep, actors: this.actors });
     // actors
     for (const [name, A] of Object.entries(this.actors)) {
       const tr = this.ep.tracks[name] ?? [];
@@ -207,6 +219,8 @@ export class Episode {
       const show = curSet === shot.set && !(shot.hide ?? []).includes(name);
       if (show) { if (A.group.parent !== set) set.add(A.group); A.group.visible = true; } else { A.group.visible = false; continue; }
       const v = evalTrack(tr, t);
+      if (v.hidden > 0.5) { A.group.visible = false; continue; }
+      if (v.ride && set.userData[v.ride]) { const o = set.userData[v.ride].position; v.px += o.x; v.py += o.y; v.pz += o.z; }
       // dynamic look targets ('cam' or an actor name)
       let la; for (const k of tr) { if (k.t > t) break; if (k.vals.lookW !== undefined) la = k.lookAt; }
       if (la === 'cam') { this.placeCamera(shot, lt); const c = this.camera.position; v.lookX = c.x; v.lookY = c.y; v.lookZ = c.z; }
@@ -225,8 +239,8 @@ export class Episode {
       ob.visible = true; ob.position.set(...ap.pos); ob.rotation.set(...ap.rot);
       SETS.drawPhone(ob, ps.screen[id], t - (ps.screenT ?? 0));
     }
-    if (this.sets.office.userData.door) this.sets.office.userData.door.rotation.y = -ps.door * 1.45;
-    const sp = this.sets.showroom.userData;
+    if (this.sets.office?.userData.door) this.sets.office.userData.door.rotation.y = -ps.door * 1.45;
+    const sp = this.sets.showroom?.userData;
     if (shot.set === 'showroom') {
       SETS.drawContract(sp.sigPaper, ps.sign);
       const [u, v] = SETS.sigPoint(ps.sign);
@@ -237,6 +251,7 @@ export class Episode {
     // camera + post
     this.placeCamera(shot, lt);
     this.camera.updateMatrixWorld(true);
+    set.userData.afterCamera?.(this.camera, t, shot);
     for (const A of Object.values(this.actors)) if (A.isToon && A.group.visible) A.render(this.camera);
     const sc = set; this.renderPass.scene = sc; this.bokeh.scene = sc; this.bokeh.camera = this.camera;
     this.renderer.toneMappingExposure = (shot.exposure ?? sc.userData.exposure ?? 1) * (typeof this.ep.look?.exposure === 'object' ? (this.ep.look.exposure[shot.set] ?? 1) : (this.ep.look?.exposure ?? 1));
@@ -257,15 +272,19 @@ export class Episode {
   placeCamera(shot, lt) {
     const c = shot.cam, k = ease(clamp(lt, 0, 1), c.ease ?? 'inout');
     const lerp3 = (a, b) => new THREE.Vector3(...a).lerp(new THREE.Vector3(...(b ?? a)), k);
-    let p = lerp3(c.p, c.p2), l = lerp3(c.l, c.l2);
+    let p, l;
+    if (c.orbit) { // circle around a point: { c:[x,y,z], r, r2, h, h2, a, a2 (radians) }
+      const o = c.orbit, a = o.a + ((o.a2 ?? o.a) - o.a) * k, r = o.r + ((o.r2 ?? o.r) - o.r) * k, h = o.h + ((o.h2 ?? o.h) - o.h) * k;
+      p = new THREE.Vector3(o.c[0] + Math.sin(a) * r, o.c[1] + h, o.c[2] + Math.cos(a) * r); l = lerp3(c.l ?? o.c, c.l2);
+    } else { p = lerp3(c.p, c.p2); l = lerp3(c.l, c.l2); }
     let frame = null;
     if (c.rel && this.actors[c.rel]) {
       const A = this.actors[c.rel]; const head = A.headWorld(new THREE.Vector3());
       const q = new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), A.group.rotation.y);
       p = p.applyQuaternion(q).add(head); l = l.applyQuaternion(q).add(head);
     } else if (c.obj) {
-      const set = this.sets[shot.set]; const ob = c.obj === 'kitoPhone' ? this.objs.kitoPhone : set.userData[c.obj];
-      ob.updateMatrixWorld(true); p = ob.localToWorld(p); l = ob.localToWorld(l);
+      const set = this.sets[shot.set]; const ob = c.obj === 'kitoPhone' ? this.objs.kitoPhone : set.userData[c.obj]; if (c.objRot === false) { ob.updateMatrixWorld(true); const w = new THREE.Vector3().setFromMatrixPosition(ob.matrixWorld); p.add(w); l.add(w); } else {
+      ob.updateMatrixWorld(true); p = ob.localToWorld(p); l = ob.localToWorld(l); }
     }
     // handheld drift
     const sh = c.shake ?? 1, t = this.t;
@@ -274,7 +293,7 @@ export class Episode {
     this.camera.position.x += n(0.9, 1) * 0.004 * sh; this.camera.position.y += n(1.1, 2) * 0.003 * sh;
     this.camera.up.set(0, 1, 0); this.camera.lookAt(l);
     this.camera.rotateZ(n(0.7, 3) * 0.003 * sh + (c.roll ?? 0));
-    this.camera.fov = THREE.MathUtils.lerp(c.fov ?? 35, c.fov2 ?? c.fov ?? 35, k); this.camera.updateProjectionMatrix();
+    this.camera.fov = THREE.MathUtils.lerp(c.fov ?? 35, c.fov2 ?? c.fov ?? 35, k); this.camera.far = this.sets[shot.set]?.userData.far ?? 400; this.camera.updateProjectionMatrix();
     this.lookPoint = l;
   }
 
@@ -318,13 +337,14 @@ export class Episode {
     }
     setCard(this.cardTop, top, 'top' + top?.t); setCard(this.cardMid, mid, 'mid' + mid?.t); setCard(this.cardFin, fin, 'fin' + fin?.t);
     this.flash.style.opacity = ps.flash;
+    this.ui.draw(t, this.ep.cards);
   }
 
   // reference-style captions: 1-3 words at a time, big and centered; the full Georgian sentence underneath
   chunksOf(line) {
     if (line._chunks) return line._chunks;
-    const words = line.en.split(' '), max = line.who === 'narr' ? 2 : 3, out = [];
-    if (line.who !== 'narr' && words.length <= 4) out.push(words);
+    const words = line.en.split(' '), nar = isNarr(this.ep, line.who), max = nar ? 2 : 3, out = [];
+    if (!nar && words.length <= 4) out.push(words);
     else { let cur = []; for (const w of words) { cur.push(w); if (cur.length >= max || /[,.!?…]$/.test(w)) { out.push(cur); cur = []; } } if (cur.length) out.push(cur); }
     // merge a dangling single short word into the previous chunk
     const weights = out.map(c => c.join(' ').length + 3), tot = weights.reduce((a, b) => a + b, 0);

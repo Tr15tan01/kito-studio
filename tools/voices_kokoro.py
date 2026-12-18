@@ -1,20 +1,25 @@
 # Natural neural voices with Kokoro (offline): python voices_kokoro.py <episode-folder>
 # Each speaker's voice comes from characters/<name>.js  ->  voice: { kokoro: '<voice>', speed: <n> }
+# lines.json rows: [id, speaker, text, speed?]  (speed overrides the character's speed for that line)
 import sys, json, subprocess, os, soundfile as sf
 from kokoro_onnx import Kokoro
-EP = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__))
-VOICE = {'narr': ('bm_george', 1.08), 'kito': ('am_fenrir', 1.0), 'boss': ('am_michael', 1.02), 'sales': ('am_puck', 1.05)}
+EP = sys.argv[1]; HERE = os.path.dirname(os.path.abspath(__file__)); ROOT = os.path.dirname(HERE)
+js = "import {CHARACTERS as C} from './characters/index.js'; console.log(JSON.stringify(Object.fromEntries(Object.entries(C).map(([k,v])=>[k,v.voice]))))"
+VOICE = json.loads(subprocess.run(['node', '--no-warnings', '--input-type=module', '-e', js], cwd=ROOT, capture_output=True, text=True, check=True).stdout)
 k = Kokoro(f'{HERE}/kokoro/kokoro-v1.0.onnx', f'{HERE}/kokoro/voices-v1.0.bin')
 lines = json.load(open(f'{EP}/lines.json')); man = {}
+only = set(sys.argv[2:])  # optional: regenerate only these line ids
 os.makedirs(f'{EP}/voice', exist_ok=True)
 for row in lines:
     lid, who, text = row[0], row[1], row[2]
-    v, sp = VOICE[who]
-    if len(row) > 4: sp = row[4]          # optional per-line speed override
-    audio, sr = k.create(text, voice=v, speed=sp, lang='en-us' if not v.startswith('b') else 'en-gb')
+    if only and lid not in only: continue
+    v, sp = VOICE[who]['kokoro'], VOICE[who].get('speed', 1.0)
+    if len(row) > 3 and row[3]: sp = row[3]
+    audio, sr = k.create(text, voice=v, speed=sp, lang='en-gb' if v.startswith('b') else 'en-us')
     tmp = f'/tmp/kv_{lid}.wav'; sf.write(tmp, audio, sr)
     out = f'{EP}/voice/{lid}.mp3'
     subprocess.run(['ffmpeg', '-nostdin', '-loglevel', 'error', '-y', '-i', tmp, '-af', 'silenceremove=start_periods=1:start_threshold=-45dB,areverse,silenceremove=start_periods=1:start_threshold=-45dB,areverse,loudnorm=I=-16:TP=-1.5', '-ar', '44100', '-ac', '1', '-b:a', '128k', out], check=True)
     d = float(subprocess.run(['ffprobe', '-v', 'error', '-show_entries', 'format=duration', '-of', 'csv=p=0', out], capture_output=True, text=True).stdout)
     man[lid] = round(d, 3); print(lid, who, v, man[lid])
-json.dump(man, open(f'{EP}/voice/manifest.json', 'w'), indent=0)
+old = json.load(open(f'{EP}/voice/manifest.json')) if only and os.path.exists(f'{EP}/voice/manifest.json') else {}
+json.dump({**old, **man}, open(f'{EP}/voice/manifest.json', 'w'), indent=0)

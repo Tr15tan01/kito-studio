@@ -1,0 +1,6 @@
+// Nata — Nika's mother, a tiny Tbilisi grandma. Headscarf, cardigan, skirt, shopping trolley. Very slow, very calm, very sweet.
+export default {
+  look: { style: 'toon', scale: 0.84, scarf: '#b8324a', scarfDots: '#f4d9a8', hair: 'bun', hairColor: '#c9c4bd', top: 'cardigan', jacketColor: '#7a5a8c', skirt: '#3d3550', shoeColor: '#2b2420', seed: 14 },
+  voice: { kokoro: 'bf_isabella', speed: 0.85 },
+  personality: 'Unhurried and kind. Calls everyone "sweetie". Always one step ahead of the young people.',
+};

@@ -1,7 +1,7 @@
 # English After Dark — Ep. 1 "Main Character" · script for review
 
 Runtime about 62 s · 9:16 · about 40 shots · night city, neon, wet asphalt
-Cast: **alto**, **gio**, **rezo** (taxi driver, new), **nana** (Rezo's mother, new), **night** (narrator). Nina appears in texts only.
+Cast: **alto**, **gio**, **nika** (taxi driver, new), **nata** (Nika's mother, new), **night** (narrator). Nina appears in texts only.
 Alto, Gio and Nina are the same as in `../kind-regards/PROMPT.md`. "Kind Regards" moves to Ep. 2.
 
 ---
@@ -72,24 +72,24 @@ His hair (under the hood) catches the wind. He doesn't look at Gio.
 Card: **main character energy** = თავს ფილმის მთავარ გმირად გრძნობ
 
 **2.4 · 0:14–0:16 · WIDE, the crossing**
-The pedestrian light shows a green walking man and a countdown of **9**. Nana starts crossing with her trolley at the speed of a snail.
+The pedestrian light shows a green walking man and a countdown of **9**. Nata starts crossing with her trolley at the speed of a snail.
 SFX: the beeping of the pedestrian signal.
 
 **2.5 · 0:16–0:17 · INSERT, the countdown**
 5… 4… The digits are big and red. Music: a ticking layer is added.
 
 **2.6 · 0:17–0:19 · INSIDE THE TAXI, through the passenger window (like the Spike clip)**
-Rezo at the stop line drums on the wheel and revs the engine. There's a little dashboard hula girl and a photo of his mum taped to the visor (a plant for the twist).
-> **rezo** (impatient): *Come on, come on, come on…*
+Nika at the stop line drums on the wheel and revs the engine. There's a little dashboard hula girl and a photo of his mum taped to the visor (a plant for the twist).
+> **nika** (impatient): *Come on, come on, come on…*
 > აბა, აბა, აბა…
 
-**2.7 · 0:19–0:20 · CLOSE-UP on Nana, halfway across**
+**2.7 · 0:19–0:20 · CLOSE-UP on Nata, halfway across**
 She stops in the middle of the road… to fix her scarf. Slowly.
 The signal behind her goes to a red hand, and the car light turns GREEN.
 
 **2.8 · 0:20–0:21 · LOW ANGLE, the taxi bumper**
 HONK. The headlights flash.
-> **rezo** (shouting out of the window): *Let's go, grandma!*
+> **nika** (shouting out of the window): *Let's go, grandma!*
 > აჩქარდი, ბებო!
 
 **2.9 · 0:21–0:23 · CLOSE-UP on Alto on the sidewalk**
@@ -116,12 +116,12 @@ Without looking, Alto hands his coffee to Gio.
 ## SCENE 3 — The standoff
 
 **3.1 · 0:25–0:27 · SLOW MOTION, a low tracking shot**
-Alto walks onto the zebra crossing and stops between the taxi and Nana. He raises one hand at the taxi. Headlights blast behind him and neon reflects in the wet road.
+Alto walks onto the zebra crossing and stops between the taxi and Nata. He raises one hand at the taxi. Headlights blast behind him and neon reflects in the wet road.
 Music: the heroic hit continues.
 
 **3.2 · 0:27–0:28 · DRIVER'S POV through the windshield**
 Alto, small and centred in the headlights, completely still.
-> **rezo** (leaning out): *Bro, move!*
+> **nika** (leaning out): *Bro, move!*
 > ძმაო, გაიწიე!
 
 **3.3 · 0:28–0:29 · CLOSE-UP on Alto**
@@ -130,7 +130,7 @@ Alto, small and centred in the headlights, completely still.
 Card: **nah** = არა (სასაუბრო)
 
 **3.4 · 0:29–0:30 · INSIDE THE TAXI, at the pedals**
-Rezo throws his hands up in frustration and his foot slips off the brake. The taxi lurches.
+Nika throws his hands up in frustration and his foot slips off the brake. The taxi lurches.
 
 **3.5 · 0:30–0:31 · LOW ANGLE, the wheel (the same shot as 1.2)**
 The tyre locks and smoke blasts out. SFX: screech.
@@ -145,14 +145,14 @@ Gio is filming with one hand and holding Alto's coffee in the other. Strangers a
 > არ არსებობს. საერთოდ არ ღელავს.
 
 **3.8 · 0:35–0:37 · WIDE, behind Alto**
-Nana finally reaches the far curb. She turns around slowly. Alto lowers his hand: mission complete. The crowd starts to cheer.
+Nata finally reaches the far curb. She turns around slowly. Alto lowers his hand: mission complete. The crowd starts to cheer.
 
 ---
 
 ## SCENE 4 — The twist
 
-**4.1 · 0:37–0:39 · CLOSE-UP on Nana, sweet smile**
-> **nana** (warm, slow): *Thank you, sweetie. But that's my taxi.*
+**4.1 · 0:37–0:39 · CLOSE-UP on Nata, sweet smile**
+> **nata** (warm, slow): *Thank you, sweetie. But that's my taxi.*
 > გმადლობ, შვილო. მაგრამ ეგ ჩემი ტაქსია.
 Music: `scratch`, then `none`.
 
@@ -160,14 +160,14 @@ Music: `scratch`, then `none`.
 Nothing moves. Only a single sweat drop appears (the first one in the series).
 
 **4.3 · 0:40–0:42 · INSIDE THE TAXI**
-Rezo leans out, exasperated, but in a loving way.
-> **rezo**: *Mama! Get in, we're late!*
+Nika leans out, exasperated, but in a loving way.
+> **nika**: *Mama! Get in, we're late!*
 > დედა! ჩაჯექი, გვაგვიანდება!
-Insert: the photo of Nana taped to the visor.
+Insert: the photo of Nata taped to the visor.
 
 **4.4 · 0:42–0:44 · WIDE, at the street level**
-Nana walks back across the road at the same snail speed, right past Alto, and gets into the back seat.
-> **nana**: *Coming, Rezo.*
+Nata walks back across the road at the same snail speed, right past Alto, and gets into the back seat.
+> **nata**: *Coming, Nika.*
 > მოვდივარ, რეზო.
 
 **4.5 · 0:44–0:46 · DRONE PULL-UP**
