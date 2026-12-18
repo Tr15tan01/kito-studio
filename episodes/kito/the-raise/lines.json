@@ -1,0 +1,140 @@
+[
+[
+"N1",
+"narr",
+"Kito just bought a brand new car, with a raise he never actually got.",
+0.86
+],
+[
+"N2",
+"narr",
+"Three hours earlier, his boss called him into the office.",
+0.86
+],
+[
+"B1",
+"boss",
+"Kito, I'll keep it short. We're giving you a raise.",
+0.93
+],
+[
+"K1",
+"kito",
+"Oh. Wow. Thank you. That's really great news.",
+0.93
+],
+[
+"N3",
+"narr",
+"He stayed calm and professional,",
+0.86
+],
+[
+"N4",
+"narr",
+"for about three seconds.",
+0.86
+],
+[
+"N5",
+"narr",
+"That same afternoon, he walked into a car dealership.",
+0.86
+],
+[
+"K2",
+"kito",
+"Hello, beautiful.",
+1.2
+],
+[
+"S1",
+"sales",
+"Great choice! Shall we go ahead with the monthly payment plan?",
+0.93
+],
+[
+"K3",
+"kito",
+"Absolutely. Let's do it!",
+0.95
+],
+[
+"N6",
+"narr",
+"Seventy two monthly payments. He didn't even read page two.",
+0.86
+],
+[
+"K4",
+"kito",
+"Not bad, Kito. Not bad at all.",
+1.0
+],
+[
+"N7",
+"narr",
+"Then, his phone rang.",
+0.86
+],
+[
+"K5",
+"kito",
+"Hey, boss!",
+0.95
+],
+[
+"B2",
+"boss",
+"Kito, listen. There's been a mistake.",
+1.05
+],
+[
+"K6",
+"kito",
+"A mistake? What kind of mistake?",
+0.93
+],
+[
+"B3",
+"boss",
+"The raise was for the other Kito, in accounting. It was a misunderstanding.",
+0.93
+],
+[
+"K7",
+"kito",
+"But I already bought a car.",
+1.2
+],
+[
+"B5",
+"boss",
+"Oh.",
+1.2
+],
+[
+"B6",
+"boss",
+"Well, congratulations on the car.",
+1.1
+],
+[
+"K8",
+"kito",
+"Thanks. I guess.",
+1.25
+],
+[
+"K9",
+"kito",
+"Well. At least the car is real.",
+1.2
+],
+[
+"N8",
+"narr",
+"The first payment was due tomorrow.",
+0.86
+]
+]

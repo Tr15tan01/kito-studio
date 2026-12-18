@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>KITO — The Raise</title>
+<meta name="claude:search" content="A vertical 9:16 animated 3D comedy short starring Kito, a mustached man in a yellow jacket, rendered live in the browser with three.js. Press play to watch the episode with English dialogue and English plus Georgian subtitles, music and sound effects. Similar to a Reels, TikTok or YouTube Shorts sitcom clip for English learners.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Montserrat:wght@600;800;900&family=Noto+Sans+Georgian:wght@600;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:dark;--y:#ffc61a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:#0d0d10;color:#f4f1ea;font:16px/1.5 Montserrat,system-ui,sans-serif;overflow:hidden}
+#wrap{position:fixed;inset:0;display:grid;place-items:center}
+#stage{position:relative;width:1080px;height:1920px;transform-origin:center center;overflow:hidden;background:#000;border-radius:0}
+#stage canvas.gl{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;pointer-events:none}
+.cap{position:absolute;left:60px;right:60px;top:1240px;text-align:center;opacity:0;transition:none}
+.cap .en{font:900 70px/1.12 Montserrat,sans-serif;color:#fff;-webkit-text-stroke:14px #0b0b0b;paint-order:stroke fill;letter-spacing:-.5px;text-shadow:0 8px 24px rgba(0,0,0,.45)}
+.cap .en span{display:inline-block;transition:none}
+.cap .en span.now{color:var(--y);transform:scale(1.07)}
+.cap .ka{display:inline-block;margin-top:22px;font:800 44px/1.3 'Noto Sans Georgian',sans-serif;color:#fff;background:rgba(10,10,12,.62);padding:10px 26px 14px;border-radius:18px;border-bottom:5px solid var(--y)}
+.cap[data-who=boss] .ka{border-color:#7fb8ff}.cap[data-who=sales] .ka{border-color:#ff8f7a}
+.card{position:absolute;left:50px;right:50px;text-align:center;opacity:0}
+.card.top{top:150px}
+.card.top .cen span{display:inline-block;background:#0b0b0b;color:#fff;font:900 76px/1 Montserrat,sans-serif;padding:12px 16px 14px;margin:5px 2px;border-radius:8px}
+.card.top .cen span:nth-last-child(-n+2){background:var(--y);color:#0b0b0b}
+.card.top .cka{display:inline-block;margin-top:18px;font:800 40px/1.3 'Noto Sans Georgian',sans-serif;background:rgba(255,255,255,.94);color:#111;padding:8px 22px 12px;border-radius:12px}
+.card.mid{top:760px}
+.card.mid .cen{font:900 104px/1 Montserrat,sans-serif;color:#fff;-webkit-text-stroke:12px #000;paint-order:stroke fill;letter-spacing:2px}
+.card.mid .cen span{display:inline-block;margin:0 10px}
+.card.mid .cka{margin-top:22px;font:800 52px/1.2 'Noto Sans Georgian',sans-serif;color:var(--y);-webkit-text-stroke:8px #000;paint-order:stroke fill}
+.card.fin{top:560px}
+.card.fin .fen{font:900 94px/1.05 Montserrat,sans-serif;color:#fff;letter-spacing:-1px;text-shadow:0 10px 40px rgba(0,0,0,.6)}
+.card.fin .fka{margin-top:44px;font:800 50px/1.35 'Noto Sans Georgian',sans-serif;color:var(--y);text-shadow:0 6px 30px rgba(0,0,0,.7)}
+.card.fin .brand{margin:90px auto 0;font:900 60px/1 Montserrat;letter-spacing:18px;color:#0b0b0b;background:var(--y);width:max-content;padding:16px 10px 16px 28px;border-radius:10px}
+.flash{position:absolute;inset:0;background:#fff;opacity:0}
+#ui{position:fixed;left:0;right:0;bottom:0;display:flex;gap:10px;align-items:center;padding:12px 16px calc(12px + env(safe-area-inset-bottom));background:linear-gradient(transparent,rgba(0,0,0,.85));z-index:5}
+#ui button{font:800 15px Montserrat;background:var(--y);color:#111;border:0;border-radius:999px;min-height:44px;padding:0 20px;cursor:pointer}
+#ui button.ghost{background:rgba(255,255,255,.14);color:#fff}
+#ui input{flex:1;accent-color:var(--y);height:44px}
+#ui .tm{font:600 14px Montserrat;font-variant-numeric:tabular-nums;color:#ddd;width:92px;text-align:right}
+#load{position:fixed;inset:0;display:grid;place-items:center;z-index:6;background:#0d0d10}
+#load .b{width:min(320px,70vw)}#load .bar{height:6px;background:#333;border-radius:3px;overflow:hidden;margin-top:14px}#load .bar i{display:block;height:100%;width:0;background:var(--y)}
+#load h1{font:900 64px/1 Montserrat;letter-spacing:10px;margin:0;color:var(--y)}#load p{margin:8px 0 0;color:#aaa;font-size:15px}
+#big{position:fixed;inset:0;display:grid;place-items:center;z-index:4;background:rgba(0,0,0,.35);cursor:pointer;border:0;width:100%;color:#fff}
+#big span{font:900 22px Montserrat;background:var(--y);color:#111;border-radius:999px;padding:20px 34px}
+body.render #ui,body.render #big,body.render #load{display:none}
+body.render #wrap{place-items:start}
+.cap.chunks{top:1235px}
+.cap.chunks .en{font:900 104px/1.05 Montserrat,sans-serif;-webkit-text-stroke:18px #2e2019;letter-spacing:-1px;text-shadow:0 10px 0 rgba(46,32,25,.55);transform-origin:50% 60%;text-transform:none}
+.cap.chunks[data-who=narr] .en{color:#fff}
+.cap.chunks[data-who=kito] .en{color:#ffd23a}
+.cap.chunks[data-who=boss] .en{color:#bfe0ff}
+.cap.chunks[data-who=sales] .en{color:#ffc1b5}
+.cap.chunks .ka{margin-top:30px;font-size:42px;background:rgba(20,14,10,.72);border-bottom-width:6px}
+.cap.chunks[data-who=narr] .ka{border-color:#e6e1d8}
+@media (prefers-reduced-motion:reduce){.cap .en span.now{transform:none}}
+</style>
+</head>
+<body>
+<div id="load"><div class="b"><h1>KITO</h1><p id="lp">Building the world…</p><div class="bar"><i id="lb"></i></div></div></div>
+<div id="wrap"><div id="stage"></div></div>
+<button id="big" hidden><span>▶ Play episode</span></button>
+<div id="ui"><button id="pp">Play</button><button id="rs" class="ghost">Restart</button><input id="sc" type="range" min="0" max="1000" value="0" aria-label="Seek"><span class="tm" id="tm">0.0 / 0.0</span></div>
+<script type="importmap">{"imports":{"three":"./lib/three.module.js","three/addons/":"./lib/jsm/"}}</script>
+<script type="module">
+import { Episode } from './engine/engine.js';
+import * as CH from './engine/character.js';
+import * as THREE from 'three';
+const q = new URLSearchParams(location.search);
+const epName = q.get('ep') || 'kito/the-raise';
+const render = q.has('render');
+if (render) document.body.classList.add('render');
+const stage = document.getElementById('stage');
+const fit = () => { if (render) { stage.style.transform = 'none'; return; } const s = Math.min(innerWidth / 1080, (innerHeight - 70) / 1920); stage.style.transform = `scale(${s})`; };
+addEventListener('resize', fit); fit();
+const lb = document.getElementById('lb'), lp = document.getElementById('lp');
+const { default: EP } = await import(`./episodes/${epName}/episode.js`);
+document.title = EP.title;
+await document.fonts.load('900 40px Montserrat').catch(() => { }); await document.fonts.load('800 40px "Noto Sans Georgian"', 'ქ').catch(() => { });
+const scale = render ? 1 : Math.min(1, (+q.get('q') || (matchMedia('(pointer:coarse)').matches ? 0.55 : 0.75)));
+const ep = new Episode(stage, EP, { width: Math.round(1080 * scale), height: Math.round(1920 * scale), capture: render });
+lb.style.width = '40%'; lp.textContent = 'Loading voices…';
+await ep.loadVoices(`./episodes/${epName}/voice`, f => lb.style.width = (40 + f * 60) + '%');
+ep.frame(0.6);
+window.KITO = { ep, CH, THREE, duration: ep.ep.duration, frame: t => { ep.frame(t); }, exportAudio: async () => { const u8 = await ep.exportAudio(); let s = ''; for (let i = 0; i < u8.length; i += 0x8000) s += String.fromCharCode.apply(null, u8.subarray(i, i + 0x8000)); return btoa(s); }, ready: true };
+document.getElementById('load').remove();
+if (render) { } else {
+  const pp = document.getElementById('pp'), rs = document.getElementById('rs'), sc = document.getElementById('sc'), tm = document.getElementById('tm'), big = document.getElementById('big');
+  const D = ep.ep.duration; let pos = 0;
+  const show = t => { pos = t; sc.value = Math.round(t / D * 1000); tm.textContent = `${t.toFixed(1)} / ${D.toFixed(1)}`; };
+  ep.onTime = show; ep.onEnd = () => { pp.textContent = 'Play'; show(D); pos = 0; };
+  const start = async from => { big.hidden = true; pp.textContent = 'Pause'; try { await ep.play(from); } catch (e) { console.error(e); } };
+  pp.onclick = () => { if (ep.playing) { ep.stop(); pp.textContent = 'Play'; } else start(pos >= D - 0.05 ? 0 : pos); };
+  rs.onclick = () => start(0);
+  sc.oninput = () => { const t = sc.value / 1000 * D; if (ep.playing) ep.stop(); pp.textContent = 'Play'; show(t); ep.frame(t); };
+  big.hidden = false; big.onclick = () => start(0);
+  show(0);
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+node_modules/
+tools/kvenv/
+tools/kokoro/
+tools/tts/
+dist/
+*.mp4
+*.wav
+frames*/
