@@ -48,6 +48,16 @@ export default {
   },
   cards: {
     time: { style: 'time', en: '40 MINUTES EARLIER', ka: '40 წუთით ადრე', dur: 1.8 },
+    phrases: { style: 'phrases', en: 'USEFUL PHRASES', ka: 'სასარგებლო ფრაზები', dur: 9.0, items: [
+      ['I have good news… and bad news.', 'კარგი ამბავიც მაქვს… და ცუდიც.'],
+      ['Whose is it?', 'ვისია?'],
+      ['How are we paying for it?', 'რით ვიხდით ამას?'],
+      ['You got a raise?', 'ხელფასი მოგიმატეს?'],
+      ['Kind of.', 'რაღაცნაირად. / ასე თუ ისე.'],
+      ['Let me explain.', 'აგიხსნი.'],
+      ['Technically…', 'ტექნიკურად…'],
+      ['Sleep on it.', 'ღამე გაათიე და დაფიქრდი.'],
+    ] },
     final: { style: 'final', en: 'BIG DECISIONS? ASK YOUR WIFE FIRST. ASK THE BANK SECOND.', ka: 'დიდი გადაწყვეტილება? ჯერ ცოლს ჰკითხე. მერე — ბანკს.', dur: 4.0 },
   },
   shots: [
@@ -199,5 +209,9 @@ export default {
         sophie: [[0, { place: WIN, pose: 'holdMug', expr: 'deadpan' }]],
       },
       fx: [[0, 'curtain:1', 0.01], [0, 'sfx:crickets', 4.5], [0.5, 'card:final'], [3.2, 'music:button']] },
+    // ================= USEFUL PHRASES (English + Georgian) after Kito's wisdom
+    { dur: 9.0, set: 'home', amb: 'night', glass: 0.3, hide: ['sophie'],
+      cam: { p: [0.9, 1.7, 7.7], p2: [0.5, 1.6, 7.0], l: [-1.8, 1.15, 3.6], fov: 38, ease: 'linear' },
+      fx: [[0, 'card:phrases'], [0.2, 'music:brightSoft', 0.5], [0.3, 'sfx:sparkle']] },
   ],
 };
