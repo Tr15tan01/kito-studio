@@ -71,6 +71,19 @@ export const EXPR = {
   asleep: { smile: 0.05, browUp: 0, browIn: 0, browSad: 0.2, eyeOpen: 0, squint: 0, jaw: 0.12, mustDroop: 0.3 },
   sheepish: { smile: 0.45, browUp: 0.35, browIn: 0, browSad: 0.75, eyeOpen: 0.9, squint: 0.15, jaw: 0, mustDroop: 0.05 },
   grin: { smile: 1, browUp: 0.4, browIn: 0, browSad: 0.2, eyeOpen: 1.0, squint: 0.1, jaw: 0.3, mustDroop: 0 },
+  // English After Dark
+  calm: { smile: 0, browUp: 0, browIn: 0.05, browSad: 0, eyeOpen: 0.62, squint: 0.1, jaw: 0 },
+  smirk: { smile: 0.34, browUp: 0.05, browIn: 0, browSad: 0, eyeOpen: 0.62, squint: 0.15, jaw: 0 },
+  frozenCool: { smile: 0, browUp: 0.12, browIn: 0, browSad: 0.1, eyeOpen: 0.66, squint: 0, jaw: 0 },
+  laugh: { smile: 1, browUp: 0.35, browIn: 0, browSad: 0.15, eyeOpen: 0, squint: 0, jaw: 0.75 },
+  polite: { smile: 0.45, browUp: 0.2, browIn: 0, browSad: 0, eyeOpen: 1.0, squint: 0.05, jaw: 0 },
+  earnest: { smile: 0.12, browUp: 0.45, browIn: 0, browSad: 0.25, eyeOpen: 1.08, squint: 0, jaw: 0 },
+  alarmed: { smile: -0.1, browUp: 0.85, browIn: 0, browSad: 0.2, eyeOpen: 1.34, squint: 0, jaw: 0.1 },
+  friendly: { smile: 0.55, browUp: 0.2, browIn: 0, browSad: 0, eyeOpen: 0.95, squint: 0.15, jaw: 0 },
+  shy: { smile: 0.35, browUp: 0.3, browIn: 0, browSad: 0.45, eyeOpen: 0.85, squint: 0.1, jaw: 0 },
+  chill: { smile: 0.2, browUp: 0.05, browIn: 0, browSad: 0, eyeOpen: 0.78, squint: 0.15, jaw: 0 },
+  holdSmile: { smile: 0.42, browUp: 0.35, browIn: 0, browSad: 0.2, eyeOpen: 0.85, squint: 0.1, jaw: 0, pout: 0.4 },
+  reading: { smile: 0.05, browUp: 0.35, browIn: 0, browSad: 0, eyeOpen: 0.9, squint: 0, jaw: 0, brow1: 0.6 },
 };
 
 // ---------------------------------------------------------------- materials

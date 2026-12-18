@@ -15,6 +15,8 @@ import { scheduleAll, envelope, renderOffline } from './audio.js';
 
 const ease = (x, k = 'inout') => k === 'linear' ? x : k === 'out' ? 1 - Math.pow(1 - x, 3) : k === 'in' ? x * x * x : x < 0.5 ? 4 * x * x * x : 1 - Math.pow(-2 * x + 2, 3) / 2;
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
+// off-screen narrators: 'narr' (Kito) plus any listed in the episode (e.g. 'night' in English After Dark)
+const isNarr = (ep, who) => who === 'narr' || (ep.narrators ?? []).includes(who);
 
 // ---------------------------------------------------------------- compile the authoring format
 // auto-fit: given real voice durations, lengthen shots / delay lines so no two lines overlap
@@ -30,7 +32,7 @@ export function fitShots(ep, durs, gap = 0.15) {
       changed = true; break;
     }
     // the last line of a shot that is followed by a shot of another speaker should end inside its shot
-    if (!changed) { let t2 = 0; shots.forEach(s => { for (const x of s.say) { const end = x[0] + (durs[x[1]] ?? 1.5) + 0.2; if (ep.dialogue[x[1]].who !== 'narr' && end > s.dur) { s.dur = +end.toFixed(2); changed = true; } } t2 += s.dur; }); }
+    if (!changed) { let t2 = 0; shots.forEach(s => { for (const x of s.say) { const end = x[0] + (durs[x[1]] ?? 1.5) + 0.2; if (!isNarr(ep, ep.dialogue[x[1]].who) && end > s.dur) { s.dur = +end.toFixed(2); changed = true; } } t2 += s.dur; }); }
     if (!changed) break;
   }
   return { ...ep, shots };
@@ -62,7 +64,7 @@ export function compile(ep) {
     out.tracks[who].sort((a, b) => a.t - b.t);
     out.tracks[who] = out.tracks[who].map(k => {
       const vals = {}; const snap = [];
-      if (k.pose) Object.assign(vals, { sit: 0, phone: 0, phoneFace: 0, papers: 0, fist: 0, scribble: 0, fidget: 0, mug: 0, pillow: 0, blanket: 0 }, POSES[k.pose], POSES2D[k.pose]);
+      if (k.pose) Object.assign(vals, { sit: 0, phone: 0, phoneFace: 0, papers: 0, fist: 0, scribble: 0, fidget: 0, mug: 0, pillow: 0, blanket: 0, cup: 0, sipping: 0, pocket: 0, glass: 0, garment: 0 }, POSES[k.pose], POSES2D[k.pose]);
       if (k.expr) Object.assign(vals, { brow1: 0, eyeL: 1, eyeR: 1 }, EXPR[k.expr]);
       if (k.place) { const [x, y, z, ry] = k.place; Object.assign(vals, { px: x, py: y, pz: z, ry }); snap.push('px', 'py', 'pz', 'ry'); }
       if (k.look !== undefined) { if (k.look === null) vals.lookW = 0; else if (Array.isArray(k.look)) Object.assign(vals, { lookX: k.look[0], lookY: k.look[1], lookZ: k.look[2], lookW: 1 }); else vals.lookW = 1; }
@@ -115,10 +117,10 @@ export class Episode {
 
   initWorld() {
     const ep = this.ep;
-    const want = ep.sets ?? ['office', 'showroom', 'street'], B = { office: SETS.buildOffice, showroom: SETS.buildShowroom, street: SETS.buildStreet, home: SETS.buildHome };
+    const want = ep.sets ?? ['office', 'showroom', 'street'], B = { office: SETS.buildOffice, showroom: SETS.buildShowroom, street: SETS.buildStreet, home: SETS.buildHome, room: SETS.buildRoom, bakery: SETS.buildBakery };
     this.sets = {}; for (const k of want) this.sets[k] = B[k]();
     for (const [k, s] of Object.entries(this.sets)) {
-      s.environment = this.envTex; s.environmentIntensity = ({ office: 0.55, showroom: 0.9, street: 0.45, home: 0.3 }[k] ?? 0.5) * (ep.look?.env ?? 1);
+      s.environment = this.envTex; s.environmentIntensity = ({ office: 0.55, showroom: 0.9, street: 0.45, home: 0.3, room: 0.35, bakery: 0.45 }[k] ?? 0.5) * (ep.look?.env ?? 1);
       s.background = new THREE.Color(s.userData.bg ?? '#000');
     }
     this.actors = {};
@@ -143,9 +145,12 @@ export class Episode {
 
   initOverlay() {
     const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = `
-      <div class="card top"></div><div class="card mid"></div><div class="card fin"><div class="fen"></div><div class="fka"></div><div class="brand">KITO</div></div><div class="card phr"></div>
+      <div class="card top"></div><div class="card mid"></div><div class="card fin"><div class="fen"></div><div class="fka"></div><div class="brand">${this.ep.brand ?? 'KITO'}</div></div><div class="card phr"></div>
+      <div class="card ttl"><div class="t1"></div><div class="t2"></div></div><div class="card slang"><div class="se"></div><div class="sk"></div></div><div class="card sub"><div class="sk"></div></div>
+      <div class="aura"><div class="al">AURA</div><div class="ad"></div></div>
       <div class="cap"><div class="en"></div><div class="ka"></div></div><div class="flash"></div>`;
-    this.root.appendChild(o); this.ov = o;
+    this.root.appendChild(o); this.ov = o; if (this.ep.theme) this.root.classList.add(this.ep.theme);
+    this.cardTtl = o.querySelector('.card.ttl'); this.cardSlang = o.querySelector('.card.slang'); this.cardSub = o.querySelector('.card.sub'); this.auraEl = o.querySelector('.aura'); this.auraD = o.querySelector('.aura .ad');
     this.capEn = o.querySelector('.en'); this.capKa = o.querySelector('.ka'); this.cap = o.querySelector('.cap');
     this.cardTop = o.querySelector('.card.top'); this.cardMid = o.querySelector('.card.mid'); this.cardFin = o.querySelector('.card.fin'); this.flash = o.querySelector('.flash'); this.cardPhr = o.querySelector('.card.phr');
   }
@@ -183,7 +188,7 @@ export class Episode {
 
   propsAt(t) {
     // replay prop events up to t (deterministic)
-    const st = { attach: { kitoPhone: 'none', bossPhone: 'none' }, screen: { kitoPhone: 'home', bossPhone: 'call' }, sign: 0, flash: 0, freshener: 0, door: 0, curtain: 0, lights: 0, brake: 0, drive: null };
+    const st = { attach: { kitoPhone: 'none', bossPhone: 'none' }, screen: { kitoPhone: 'home', bossPhone: 'call' }, sign: 0, flash: 0, freshener: 0, door: 0, curtain: 0, lights: 0, brake: 0, drive: null, aura: null, slideA: 0, slideN: -1 };
     for (const p of this.ep.props) {
       if (p.t > t) break;
       if (p.kind === 'attach') { const [obj, to] = p.name.split('>'); st.attach[obj] = to; }
@@ -193,6 +198,13 @@ export class Episode {
       if (p.kind === 'flash') st.flash = Math.max(0, 1 - (t - p.t) / (p.arg ?? 0.25));
       if (p.kind === 'curtain') { const from = st.curtain; st.curtain = from + (+p.name - from) * ease(clamp((t - p.t) / (p.arg ?? 1), 0, 1)); }
       if (p.kind === 'lights') st.lights = +p.name;
+      if (p.kind === 'aura') { // aura counter: a number (rolls there in arg seconds), 'off', 'blank' or 'spin'
+        const prev = st.aura;
+        if (p.name === 'off') st.aura = null;
+        else if (p.name === 'blank' || p.name === 'spin') st.aura = { ...(prev ?? { v: 0 }), mode: p.name, t0: p.t };
+        else { const from = prev?.v ?? +p.name, to = +p.name, D = p.arg ?? 0.7, u = clamp((t - p.t) / D, 0, 1); st.aura = { v: Math.round(from + (to - from) * ease(u, 'out')), rolling: u < 1 && from !== to, dir: Math.sign(to - from), t0: p.t, up: to > from }; }
+      }
+      if (p.kind === 'slideA' || p.kind === 'slideN') { const [a, b] = p.name.split('>').map(Number); st[p.kind] = b === undefined ? a : a + (b - a) * clamp((t - p.t) / (p.arg ?? 0.7), 0, 1); }
       if (p.kind === 'drive') { // car rolls from x0 to x1 (car's local +x), braking to a stop, with nose dive and rebound
         const [x0, x1] = p.name.split('>').map(Number), D = p.arg ?? 3, u = clamp((t - p.t) / D, 0, 1), dx = x1 - x0;
         const x = x0 + dx * (1 - (1 - u) * (1 - u)), dec = 2 * Math.abs(dx) / (D * D);
@@ -244,6 +256,7 @@ export class Episode {
       SETS.drawPhone(ob, ps.screen[id], t - (ps.screenT ?? 0));
     }
     if (this.sets.office?.userData.door) this.sets.office.userData.door.rotation.y = -ps.door * 1.45;
+    if (this.objs.kitoPhone && !this.actors.kito) this.objs.kitoPhone.visible = false;
     if (set.userData.setCurtain) set.userData.setCurtain(ps.curtain);
     if (carObj?.userData.setLights) {
       carObj.userData.setLights(!!ps.lights, ps.brake);
@@ -259,6 +272,15 @@ export class Episode {
     }
     if (carObj?.userData.contract) SETS.drawContract(carObj.userData.contract, 1);
     if (shot.page && set.userData.page2) SETS.drawPage(set.userData.page2, shot.page);
+    const U = set.userData;
+    if (U.inserts) for (const [id, ob] of Object.entries(U.inserts)) ob.visible = (shot.show ?? []).includes(id);
+    if (shot.notes && U.inserts?.[shot.notes.id]) { const n = shot.notes, ob = U.inserts[n.id], sc = Array.isArray(n.scroll) ? n.scroll[0] + (n.scroll[1] - n.scroll[0]) * ease(clamp((lt * shot.dur - (n.at ?? 0)) / (n.dur ?? shot.dur), 0, 1)) : (n.scroll ?? 0);
+      SETS.drawNotes(ob.userData.lab, ob.userData.who, sc, n.hl ?? -1); }
+    if (U.setClock && shot.clock) { const [h0, m0, h1, m1] = shot.clock, a = h0 * 60 + m0, b = (h1 ?? h0) * 60 + (m1 ?? m0), k = clamp((lt * shot.dur - 0.3) / 1.2, 0, 1), v = Math.round(a + (b - a) * ease(k)); U.setClock(Math.floor(v / 60), v % 60); }
+    if (U.setTablePhones) U.setTablePhones(ps.slideA, ps.slideN);
+    if (U.named) for (const [nm, ob] of Object.entries(U.named)) ob.visible = !(shot.hideObj ?? []).includes(nm);
+    if (U.ovenLight) U.ovenLight.intensity = 10 + Math.sin(t * 7.3) * 1.2 + Math.sin(t * 13.1) * 0.8;
+    if (U.neon) U.neon.material.opacity = shot.neonFlicker ? (Math.sin(t * 40) > -0.6 ? 1 : 0.35) : 1;
     // camera + post
     this.placeCamera(shot, lt);
     this.camera.updateMatrixWorld(true);
@@ -271,7 +293,8 @@ export class Episode {
     if (dof > 0) { this.bokeh.uniforms.focus.value = this.camera.position.distanceTo(this.lookPoint); this.bokeh.uniforms.aperture.value = dof * 0.001; this.bokeh.uniforms.maxblur.value = 0.012; }
     const fin = this.cardAt(t, 'final'), phrC = this.cardAt(t, 'phrases');
     this.grade.uniforms.time.value = t; this.grade.uniforms.warm.value = shot.warm ?? (shot.set === 'street' ? 0.6 : shot.set === 'office' ? 0.25 : 0);
-    this.grade.uniforms.fade.value = phrC ? 0.93 : fin ? clamp((t - fin.t) / 0.6, 0, 0.62) : 0;
+    const ttl = this.cardAt(t, 'title');
+    this.grade.uniforms.fade.value = phrC ? 0.93 : ttl ? 0.9 * clamp((t - ttl.t) / 0.15, 0, 1) * clamp((ttl.t + ttl.dur - t) / 0.2, 0, 1) : fin ? clamp((t - fin.t) / 0.6, 0, 0.62) : 0;
     this.grade.uniforms.sat.value = shot.sat ?? this.ep.look?.sat ?? 1.08;
     this.grade.uniforms.vig.value = this.ep.look?.vig ?? 0.35; this.grade.uniforms.grain.value = this.ep.look?.grain ?? 0.035;
     if (this.ep.look?.warm !== undefined && shot.warm === undefined) this.grade.uniforms.warm.value = this.ep.look.warm[shot.set] ?? 0;
@@ -303,7 +326,7 @@ export class Episode {
     this.lookPoint = l;
   }
 
-  cardAt(t, style) { return this.ep.cards.find(c => c.style === style && t >= c.t && t < c.t + c.dur); }
+  cardAt(t, style) { return this.ep.cards.findLast(c => c.style === style && t >= c.t && t < c.t + c.dur); }  // newest wins when cards overlap
 
   drawOverlay(t, ps) {
     // dialogue captions: English (word highlight) + Georgian underneath
@@ -336,14 +359,41 @@ export class Episode {
       this.phrItems.forEach((el, i) => { const a = clamp((t - ph.t - 0.35 - i * 0.22) / 0.3, 0, 1); el.style.opacity = a; el.style.transform = `translateY(${(1 - ease(a, 'out')) * 24}px)`; });
     }
     setCard(this.cardTop, top, 'top' + top?.t); setCard(this.cardMid, mid, 'mid' + mid?.t); setCard(this.cardFin, fin, 'fin' + fin?.t);
+    // neon title card (flickers on)
+    const ttl = this.cardAt(t, 'title'), te = this.cardTtl;
+    if (!ttl) te.style.opacity = 0; else {
+      if (te.dataset.k !== 't' + ttl.t) { te.dataset.k = 't' + ttl.t; te.querySelector('.t1').innerHTML = ttl.en.split('|').map(w => `<span>${w}</span>`).join(''); te.querySelector('.t2').textContent = ttl.sub ?? ''; }
+      const a = t - ttl.t, fl = a < 0.7 ? ([0.12, 0.2, 0.33, 0.4, 0.52].some(k => a > k && a < k + 0.05) ? 0.15 : a < 0.12 ? 0 : 1) : 1;
+      te.style.opacity = fl * clamp((ttl.t + ttl.dur - t) / 0.2, 0, 1); te.querySelector('.t2').style.opacity = clamp((a - 0.6) / 0.25, 0, 1);
+    }
+    // slang pill (word = Georgian meaning), pops in
+    const sl = this.cardAt(t, 'slang'), se = this.cardSlang;
+    if (!sl) se.style.opacity = 0; else {
+      if (se.dataset.k !== 's' + sl.t) { se.dataset.k = 's' + sl.t; se.querySelector('.se').textContent = sl.en; se.querySelector('.sk').textContent = sl.ka; }
+      const a = clamp((t - sl.t) / 0.22, 0, 1); se.style.opacity = a * clamp((sl.t + sl.dur - t) / 0.25, 0, 1); se.style.transform = `translateX(-50%) scale(${0.7 + 0.3 * ease(a, 'out') + Math.sin(a * Math.PI) * 0.08})`;
+    }
+    // Georgian-only subtitle for phone screens
+    const sb = this.cardAt(t, 'sub'), sbe = this.cardSub;
+    if (!sb) sbe.style.opacity = 0; else { if (sbe.dataset.k !== 'b' + sb.t) { sbe.dataset.k = 'b' + sb.t; sbe.querySelector('.sk').textContent = sb.ka; } sbe.style.opacity = clamp((t - sb.t) / 0.2, 0, 1) * clamp((sb.t + sb.dur - t) / 0.2, 0, 1); }
+    // AURA counter
+    const au = ps.aura, ae = this.auraEl;
+    if (!au) ae.style.opacity = 0; else {
+      let txt, cls = '';
+      if (au.mode === 'blank') txt = '– – – – –';
+      else if (au.mode === 'spin') { const k = Math.floor(t * 30); txt = String(10000 + (k * 7919) % 89999).replace(/\B(?=(\d{3})+(?!\d))/g, ','); cls = 'spin'; }
+      else { txt = (au.v < 0 ? '−' : '') + Math.abs(au.v).toLocaleString('en-US'); cls = au.v < 0 ? 'neg' : au.v >= 10000 ? 'max' : ''; if (au.rolling) cls += ' roll'; }
+      if (this.auraTxt !== txt) { this.auraTxt = txt; this.auraD.innerHTML = [...txt].map(c => /[0-9]/.test(c) ? `<b>${c}</b>` : `<i>${c}</i>`).join(''); }
+      ae.className = 'aura ' + cls; const a = clamp((t - (au.shown ?? 0)) / 0.3, 0, 1); ae.style.opacity = 1;
+      const pop = clamp(1 - (t - au.t0) / 0.35, 0, 1); ae.style.transform = `translateX(-50%) scale(${1 + pop * 0.08 * (au.up ? 1 : 0.6)})`;
+    }
     this.flash.style.opacity = ps.flash;
   }
 
   // reference-style captions: 1-3 words at a time, big and centered; the full Georgian sentence underneath
   chunksOf(line) {
     if (line._chunks) return line._chunks;
-    const words = line.en.split(' '), max = line.who === 'narr' ? 2 : 3, out = [];
-    if (line.who !== 'narr' && words.length <= 4) out.push(words);
+    const narr = isNarr(this.ep, line.who), words = line.en.split(' '), max = narr ? 2 : 3, out = [];
+    if (!narr && words.length <= 4) out.push(words);
     else { let cur = []; for (const w of words) { cur.push(w); if (cur.length >= max || /[,.!?…]$/.test(w)) { out.push(cur); cur = []; } } if (cur.length) out.push(cur); }
     // merge a dangling single short word into the previous chunk
     const weights = out.map(c => c.join(' ').length + 3), tot = weights.reduce((a, b) => a + b, 0);
@@ -356,7 +406,7 @@ export class Episode {
     if (this.capKey !== key) {
       this.capKey = key; this.capEn.textContent = c.text.replace(/[,]$/, '');
       if (this.capKaKey !== line.id) { this.capKaKey = line.id; this.capKa.textContent = line.ka; }
-      this.cap.dataset.who = line.who; this.chunkT0 = line.t + c.a * line.d * 0.96; this.cap.classList.add('chunks');
+      this.cap.dataset.who = isNarr(this.ep, line.who) ? 'narr' : line.who; this.chunkT0 = line.t + c.a * line.d * 0.96; this.cap.classList.add('chunks');
     }
     const age = Math.max(0, t - this.chunkT0), k = ease(clamp(age / 0.12, 0, 1), 'out');
     this.cap.style.opacity = 1; this.capEn.style.transform = `scale(${0.82 + 0.18 * k + Math.sin(k * Math.PI) * 0.06})`;

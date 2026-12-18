@@ -18,6 +18,14 @@ Alto and Gio are the same as in `../kind-regards/PROMPT.md`. This picks up right
 
 ---
 
+## As built (rendered as `KITO_Aura.mp4`, about 76 s plus 17 s of end cards)
+The build follows this script, with these changes for runtime and framing:
+- **Cut lines:** N3, I6 ("Number three…"), N5 ("…forty minutes") with the clock insert, and G3 ("Understood. What are my duties?").
+- **Shorter narrator lines:** N5, G2, N7, N9 and N10 were tightened. "Three hours earlier" now plays over the room wide, with the time card.
+- **Staging:** in the bakery, Gio sits at a low table right behind the date table, so he stays in frame between Alto and Nina.
+- **Voice speeds** (from `characters/*.js`): night 1.1 · alto 0.98 · gio 1.06 · nina 1.06. Per-line overrides are in `lines.json`.
+- **End cards:** final line 3.4 s, then the slang card and the phrases card, 6.8 s each.
+
 ## The new character
 
 **nina**

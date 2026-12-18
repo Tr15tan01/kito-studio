@@ -94,6 +94,21 @@ const I = {
   clap(ctx, out, when, vel = 0.09) {
     for (const d of [0, 0.011, 0.023]) { const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf(ctx); bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 1.1; env(g, when + d, 0.001, vel, d === 0.023 ? 0.14 : 0.03); n.connect(bp).connect(g).connect(out); n.start(when + d, ((when + d) * 5.7) % 1.5); n.stop(when + d + 0.2); }
   },
+  rhodes(ctx, out, when, f, dur = 1.6, vel = 0.06) { // soft electric piano: sine + bell tine + slow tremolo
+    const g = ctx.createGain(), trem = ctx.createOscillator(), tg = ctx.createGain(); trem.frequency.value = 4.2; tg.gain.value = vel * 0.18; trem.connect(tg).connect(g.gain);
+    g.gain.setValueAtTime(0.0001, when); g.gain.linearRampToValueAtTime(vel, when + 0.012); g.gain.exponentialRampToValueAtTime(vel * 0.35, when + 0.5); g.gain.exponentialRampToValueAtTime(0.0001, when + dur);
+    const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 2400; g.connect(lp).connect(out);
+    for (const [mul, v, d] of [[1, 1, dur], [2, 0.12, dur * 0.5], [7.1, 0.05, 0.12]]) { const o = ctx.createOscillator(), og = ctx.createGain(); o.type = 'sine'; o.frequency.value = f * mul; og.gain.value = v; o.connect(og).connect(g); o.start(when); o.stop(when + Math.min(dur, d) + 0.05); }
+    trem.start(when); trem.stop(when + dur + 0.05);
+  },
+  snare(ctx, out, when, vel = 0.08) {
+    const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf(ctx); bp.type = 'bandpass'; bp.frequency.value = 1900; bp.Q.value = 0.9;
+    env(g, when, 0.002, vel, 0.16); n.connect(bp).connect(g).connect(out); n.start(when, (when * 4.3) % 1.5); n.stop(when + 0.25);
+    const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.setValueAtTime(210, when); o.frequency.exponentialRampToValueAtTime(150, when + 0.08); env(og, when, 0.002, vel * 0.8, 0.09); o.connect(og).connect(out); o.start(when); o.stop(when + 0.15);
+  },
+  crackle(ctx, out, when, dur, vel = 0.03, seed = 3) { // vinyl crackle
+    const r = rng(seed + Math.floor(when * 10)); for (let t = 0; t < dur; t += 0.03 + r() * 0.16) { const n = ctx.createBufferSource(), hp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf(ctx); hp.type = 'highpass'; hp.frequency.value = 2500 + r() * 3000; env(g, when + t, 0.0005, vel * (0.3 + r()), 0.008); n.connect(hp).connect(g).connect(out); n.start(when + t, r() * 1.5); n.stop(when + t + 0.02); }
+  },
   thump(ctx, out, when, vel = 0.35, f = 55) {
     const o = ctx.createOscillator(), g = ctx.createGain(); o.frequency.setValueAtTime(f * 1.8, when); o.frequency.exponentialRampToValueAtTime(f, when + 0.08);
     env(g, when, 0.003, vel, 0.25); o.connect(g).connect(out); o.start(when); o.stop(when + 0.35);
@@ -176,6 +191,26 @@ function scheduleMood(ctx, out, mood, t0, t1, at, from, intensity = 1) {
       for (let k = 0; k < 2; k++) { const tt = t + k * bar / 2; if (ok(tt)) I.cello(ctx, out, S(tt), NOTE(mel[(b * 2 + k) % mel.length]), Math.min(bar / 2, t1 - tt) * 0.95, 0.1); }
       if (ok(t)) I.bass(ctx, out, S(t), NOTE(root), 2.5, 0.2);
     }
+  } else if (mood === 'lofi' || mood === 'lofiLow') { // English After Dark theme: dusty 76 bpm beat, electric piano, round bass, vinyl crackle
+    let dst = out; if (mood === 'lofiLow') { const lp = ctx.createBiquadFilter(), g = ctx.createGain(); lp.type = 'lowpass'; lp.frequency.value = 650; lp.Q.value = 0.7; g.gain.value = 0.85; lp.connect(g).connect(out); dst = lp; }
+    const beat = 60 / 76, bar = beat * 4, sw = beat * 0.09, iv = intensity;
+    const CH = [['F2', ['A3', 'C4', 'E4', 'G4']], ['E2', ['G3', 'B3', 'D4', 'F#4']], ['D2', ['F3', 'A3', 'C4', 'E4']], ['C2', ['E3', 'G3', 'B3', 'D4']]];
+    const MEL = [['E5', 0], ['D5', 1.5], ['C5', 2], ['A4', 3], null, ['G4', 2.5], ['A4', 3], null, ['C5', 0], ['D5', 1], ['E5', 1.5], ['G5', 3], ['E5', 0], ['D5', 2], null, null];
+    const b0 = Math.floor(t0 / bar);
+    for (let t = b0 * bar, b = b0; t < t1; t += bar, b++) {
+      if (t + bar <= t0) continue;
+      const [root, ch] = CH[b % 4];
+      if (t >= t0 && ok(t)) { ch.forEach((n, i) => I.rhodes(ctx, dst, S(t) + i * 0.018, NOTE(n), Math.min(bar * 0.95, t1 - t + 0.4), 0.045 * iv)); }
+      const tb = t + beat * 2.5; if (tb >= t0 && ok(tb)) ch.slice(1).forEach((n, i) => I.rhodes(ctx, dst, S(tb) + i * 0.02, NOTE(n), beat * 1.2, 0.025 * iv));
+      for (const [k, d] of [[0, 1.6], [2.75, 0.5], [3, 0.9]]) { const tt = t + k * beat; if (tt >= t0 && ok(tt)) I.bass(ctx, dst, S(tt), NOTE(root), d, 0.24 * iv); }
+      if (mood === 'lofi') {
+        for (const k of [0, 1.75, 2.5]) { const tt = t + k * beat; if (tt >= t0 && ok(tt)) I.thump(ctx, dst, S(tt), 0.3 * iv, 50); }
+        for (const k of [1, 3]) { const tt = t + k * beat; if (tt >= t0 && ok(tt)) I.snare(ctx, dst, S(tt), 0.06 * iv); }
+      } else { const tt = t; if (tt >= t0 && ok(tt)) I.thump(ctx, dst, S(tt), 0.2 * iv, 50); }
+      for (let e = 0; e < 8; e++) { const tt = t + e * beat / 2 + (e % 2 ? sw : 0); if (tt >= t0 && ok(tt)) I.shaker(ctx, dst, S(tt), (e % 2 ? 0.018 : 0.028) * iv); }
+      const m = MEL[b % 16]; if (m) { const tt = t + m[1] * beat; if (tt >= t0 && ok(tt)) I.glock(ctx, dst, S(tt), NOTE(m[0]), 1.4, 0.035 * iv); }
+      const cs = Math.max(t, t0, from); if (cs < Math.min(t + bar, t1)) I.crackle(ctx, dst, S(cs), Math.min(t + bar, t1) - cs, 0.025 * iv, b);
+    }
   } else if (mood === 'sting') {
     if (ok(t0)) { I.pad(ctx, out, S(t0), [NOTE('D2'), NOTE('F2'), NOTE('A2'), NOTE('D3')], Math.max(0.5, t1 - t0), 0.08); I.thump(ctx, out, S(t0), 0.6, 45); I.cello(ctx, out, S(t0), NOTE('D2'), Math.max(0.5, t1 - t0), 0.15); }
   } else if (mood === 'button') { // tiny comedic ending: two soft notes
@@ -235,7 +270,23 @@ Object.assign(SFX, {
   pillow(ctx, out, w) { const n = ctx.createBufferSource(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf(ctx); lp.type = 'lowpass'; lp.frequency.value = 600; env(g, w, 0.01, 0.25, 0.2); n.connect(lp).connect(g).connect(out); n.start(w); n.stop(w + 0.3); },
 });
 
+Object.assign(SFX, {
+  aura(ctx, out, w) { I.glock(ctx, out, w, NOTE('C6'), 0.8, 0.09); I.glock(ctx, out, w + 0.08, NOTE('G6'), 1.0, 0.08); },
+  auraMax(ctx, out, w) { ['C6', 'E6', 'G6', 'C7'].forEach((n, i) => I.glock(ctx, out, w + i * 0.05, NOTE(n), 1.1, 0.07)); I.pad(ctx, out, w, [NOTE('C4'), NOTE('G4'), NOTE('E5')], 0.9, 0.025); },
+  auraDown(ctx, out, w, dur = 0.8) { const n = Math.max(4, Math.round(dur * 14)); for (let i = 0; i < n; i++) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = 1100 * Math.pow(0.25, i / n); const lp = ctx.createBiquadFilter(); lp.type = 'lowpass'; lp.frequency.value = 1800; env(g, w + i * dur / n, 0.002, 0.035, 0.05); o.connect(lp).connect(g).connect(out); o.start(w + i * dur / n); o.stop(w + i * dur / n + 0.08); } },
+  spin(ctx, out, w, dur = 1) { const r = rng(21); for (let t = 0; t < dur; t += 0.045) { const o = ctx.createOscillator(), g = ctx.createGain(); o.type = 'triangle'; o.frequency.value = 600 + r() * 900; env(g, w + t, 0.002, 0.03, 0.03); o.connect(g).connect(out); o.start(w + t); o.stop(w + t + 0.05); } },
+  slide(ctx, out, w) { const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf(ctx); bp.type = 'bandpass'; bp.Q.value = 2; bp.frequency.setValueAtTime(2600, w); bp.frequency.exponentialRampToValueAtTime(1100, w + 0.4); g.gain.setValueAtTime(0.0001, w); g.gain.linearRampToValueAtTime(0.14, w + 0.06); g.gain.exponentialRampToValueAtTime(0.0001, w + 0.45); n.connect(bp).connect(g).connect(out); n.start(w, 0.3); n.stop(w + 0.5); I.snap(ctx, out, w + 0.42, 0.05); },
+  slurp(ctx, out, w, dur = 1.0) { const r = rng(33); const n = ctx.createBufferSource(), bp = ctx.createBiquadFilter(), g = ctx.createGain(); n.buffer = noiseBuf(ctx); n.loop = true; bp.type = 'bandpass'; bp.frequency.value = 1300; bp.Q.value = 3;
+    g.gain.setValueAtTime(0.0001, w); for (let t = 0; t < dur; t += 0.04) g.gain.linearRampToValueAtTime(0.02 + r() * 0.09, w + t); g.gain.linearRampToValueAtTime(0.0001, w + dur + 0.05); n.connect(bp).connect(g).connect(out); n.start(w); n.stop(w + dur + 0.1);
+    for (let t = 0.1; t < dur; t += 0.09 + r() * 0.1) { const o = ctx.createOscillator(), og = ctx.createGain(); o.frequency.setValueAtTime(280 + r() * 300, w + t); o.frequency.exponentialRampToValueAtTime(600 + r() * 400, w + t + 0.05); env(og, w + t, 0.004, 0.05, 0.05); o.connect(og).connect(out); o.start(w + t); o.stop(w + t + 0.08); } },
+  neon(ctx, out, w) { for (const [d, l] of [[0, 0.05], [0.12, 0.04], [0.33, 0.06], [0.52, 0.5]]) { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'sawtooth'; o.frequency.value = 100; lp.type = 'lowpass'; lp.frequency.value = 2200; g.gain.setValueAtTime(0.0001, w + d); g.gain.linearRampToValueAtTime(0.045, w + d + 0.005); g.gain.setValueAtTime(0.045, w + d + l); g.gain.linearRampToValueAtTime(0.0001, w + d + l + 0.03); o.connect(lp).connect(g).connect(out); o.start(w + d); o.stop(w + d + l + 0.05); } },
+  buzz(ctx, out, w) { for (const d of [0, 0.32]) { const o = ctx.createOscillator(), lp = ctx.createBiquadFilter(), g = ctx.createGain(); o.type = 'square'; o.frequency.value = 160; lp.type = 'lowpass'; lp.frequency.value = 500; g.gain.setValueAtTime(0.0001, w + d); g.gain.linearRampToValueAtTime(0.09, w + d + 0.02); g.gain.setValueAtTime(0.09, w + d + 0.2); g.gain.linearRampToValueAtTime(0.0001, w + d + 0.23); o.connect(lp).connect(g).connect(out); o.start(w + d); o.stop(w + d + 0.25); } },
+  oven(ctx, out, w, dur = 3) { I.crackle(ctx, out, w, dur, 0.05, 9); },
+  slurpShort(ctx, out, w) { SFX.sip(ctx, out, w); },
+});
+
 const AMB = {
+  bakery: { lp: 380, gain: 0.07 }, room: { lp: 240, gain: 0.035 }, outside: { lp: 300, gain: 0.1 },
   night: { lp: 220, gain: 0.05 }, living: { lp: 400, gain: 0.03 },
   office: { lp: 500, gain: 0.05 }, showroom: { lp: 900, gain: 0.05 }, street: { lp: 260, gain: 0.12 }, car: { lp: 180, gain: 0.08 },
 };
