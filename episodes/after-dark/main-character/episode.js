@@ -36,7 +36,7 @@ export default {
     K3: { who: 'nika', en: 'Bro! Move!', ka: 'ძმაო! გაიწიე!' },
     A3: { who: 'alto', en: 'Nah.', ka: 'არა.' },
     G3: { who: 'gio', en: "No way. He's so unbothered.", ka: 'არ არსებობს. საერთოდ არ ღელავს.' },
-    T1: { who: 'nata', en: 'Thank you, sweetie! Gotta run!', ka: 'გმადლობ, შვილო! უნდა გავიქცე!' },
+    T1: { who: 'nata', en: 'Thanks, sweetie, but gotta run now. Later, bestie!', ka: 'მადლობა, შვილო, მაგრამ ახლა უნდა გავიქცე. კარგად, ბესტი!' },
     K4: { who: 'nika', en: 'She can run?!', ka: 'სირბილი შეუძლია?!' },
     G4: { who: 'gio', en: 'So... hero, or meme?', ka: 'მაშ… გმირი თუ მემი?' },
     A4: { who: 'alto', en: 'It is what it is.', ka: 'რაც არის, არის.' },
@@ -50,7 +50,8 @@ export default {
     mce: { style: 'slang', en: 'main character energy', ka: 'თავს ფილმის მთავარ გმირად გრძნობ', dur: 3.2 },
     nah: { style: 'slang', en: 'nah', ka: 'არა (სასაუბრო)', dur: 3.0 },
     unb: { style: 'slang', en: 'unbothered', ka: 'მშვიდი, არაფერი აღელვებს', dur: 3.2 },
-    gotta: { style: 'slang', en: 'gotta run', ka: 'უნდა წავიდე', dur: 3.4 },
+    gotta: { style: 'slang', en: 'gotta run', ka: 'უნდა წავიდე', dur: 1.2 },
+    bestie: { style: 'slang', en: 'bestie', ka: 'საუკეთესო მეგობარი', dur: 3.0 },
     feed: { style: 'phone', mode: 'feed', dur: 5.6, user: '@gio.kindregards', caption: 'my bro stopped traffic for a grandma 🦸‍♂️ #tbilisi',
       views: [[0, 12], [0.7, 940], [1.5, 48000], [2.6, 2100000], [9, 2140000]],
       comments: [
@@ -64,6 +65,7 @@ export default {
       ['nah', 'არა (სასაუბრო)'],
       ['unbothered', 'მშვიდი, არაფერი აღელვებს'],
       ['gotta run', 'უნდა წავიდე'],
+      ['bestie', 'საუკეთესო მეგობარი'],
       ['got played', 'გააცურეს, მოატყუეს'],
       ["I'm dead 💀", 'სიცილით ვკვდები'],
       ['fr = for real', 'მართლა'],
@@ -90,14 +92,12 @@ export default {
     { dur: 2.4, set: 'tbilisi', amb: 'none', city: FROZEN,
       cam: { p: [3.0, 1.25, -3.8], p2: [2.2, 1.4, -2.6], l: [0.0, 1.1, 1.75], l2: [2.6, 1.5, 9.4], fov: 38, shake: 0.2 },
       say: [[0.05, 'N3']] },
-    { dur: 2.6, set: 'tbilisi', amb: 'none', city: FROZEN, cam: { p: [0, 30, 0.1], l: [0, 0, 0] },
-      fx: [[0, 'card:title', 'shot'], [0.05, 'sfx:neon'], [0.05, 'music:lofi']] },
 
     // ================= THE WALK
     { dur: 1.5, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'flow', far: 'flow', taxi: false },
       cam: { p: [42, 15, 4.5], p2: [33, 11, 4.5], l: [-10, 0, 3], l2: [-12, 0.5, 3], fov: 40, shake: 0.3 },
       do: { nata: [[0, { hidden: 1 }]], nika: [[0, { hidden: 1 }]] },
-      fx: [[0, 'flash', 0.3], [0, 'sfx:whoosh'], [0, 'card:time']] },
+      fx: [[0, 'flash', 0.3], [0, 'sfx:whoosh'], [0, 'card:time'], [0.05, 'music:lofi']] },
     { dur: 2.6, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'flow', far: 'flow', taxi: false, hideLanes: [5.25] },
       cam: { p: [-6.45, 1.25, 6.6], p2: [-3.45, 1.25, 6.6], l: [-7.0, 1.12, 9.6], l2: [-4.0, 1.12, 9.6], fov: 48, ease: 'linear', shake: 0.6 },
       do: {
@@ -199,7 +199,7 @@ export default {
     { dur: 2.3, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'queue', far: 'flow', taxi: STOP },
       cam: { rel: 'nata', p: [0.05, -0.05, 1.3], p2: [0.04, -0.05, 1.08], l: [0, -0.2, 0], fov: 36 },
       do: { nata: [[0, { place: [0.7, SW, -7.9, 0], pose: 'trolley', expr: 'sweetOpen', walk: 0, look: 'cam' }], [1.0, { expr: 'sweet' }]] },
-      say: [[0.15, 'T1']], fx: [[1.1, 'card:gotta'], [1.1, 'sfx:pop']] },
+      say: [[0.15, 'T1']], fx: [[1.05, 'card:gotta'], [1.05, 'sfx:pop'], [2.25, 'card:bestie'], [2.25, 'sfx:pop']] },
     { dur: 1.7, set: 'tbilisi', amb: 'night', city: { sig: 'car', near: 'queue', far: 'flow', taxi: STOP, hideLanes: [-1.75, -5.25] },
       cam: { p: [1.0, 0.95, -4.3], p2: [11.9, 0.95, -4.3], l: [1.0, 0.85, -7.9], l2: [11.9, 0.85, -7.9], fov: 48, shake: 1.2, ease: 'linear' },
       do: { nata: [[0, { place: [0.7, SW, -7.9, 0], pose: 'trolley', expr: 'determined', run: 0, look: [20, 1, -8] }], [0.06, { run: 1, b: 0 }], [0.07, { px: 12.5, b: 1.6, ease: 'linear' }]] },
@@ -241,5 +241,8 @@ export default {
     { dur: 7.0, set: 'tbilisi', amb: 'none', city: { sig: 'car', near: 'flow', far: 'flow', taxi: false },
       cam: { p: [16, 3.2, 3], p2: [14.5, 3.0, 3.5], l: [12, 1.2, 9.6], fov: 40, shake: 0.2 },
       fx: [[0, 'card:phrases'], [0.2, 'music:lofiLow', 0.5]] },
+    // ================= SERIES TITLE (end slate)
+    { dur: 3.0, set: 'tbilisi', amb: 'none', city: FROZEN, cam: { p: [0, 30, 0.1], l: [0, 0, 0] },
+      fx: [[0, 'card:title', 'shot'], [0.05, 'sfx:neon']] },
   ],
 };
