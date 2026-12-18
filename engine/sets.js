@@ -737,12 +737,28 @@ export function buildNight() {
   const cross = new THREE.Mesh(new THREE.BoxGeometry(40, 14, 2), [wm0(), wm0(), wm0(), wm0(), new THREE.MeshStandardMaterial({ map: nightFacade(55, '#2a2440', 4, 12), emissive: '#fff', emissiveMap: nightFacade(55, '#2a2440', 4, 12), emissiveIntensity: 0.6 }), wm0()]);
   cross.position.set(0, 7, Z1 - 14); S.add(cross);
   const crossRoad = new THREE.Mesh(new THREE.PlaneGeometry(60, 12), M({ color: '#2a2936', roughness: 0.3, clearcoat: 1 })); crossRoad.rotation.x = -Math.PI / 2; crossRoad.position.set(0, 0.001, Z1 - 6); S.add(crossRoad);
+  // parked cars along both curbs (the standoff zone z in [-5, 6] stays clear for the fight cameras)
+  const pcol = ['#1d2230', '#8a1424', '#d9dde3', '#2a4a7a', '#3b3b40', '#6b6f78', '#14161b', '#7a5a2a'];
+  let ci = 0;
+  for (const [side, zs] of [[1, [9.5, 15.2, 21, -24, -31, -40, -48]], [-1, [12.5, 18.4, -11.2, -19, -29.5, -38, -52]]]) {
+    for (const z of zs) {
+      const c = car(pcol[ci++ % pcol.length], { lightsOn: false }); c.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2; c.position.set(side * 2.15, 0, z); S.add(c);
+    }
+  }
+  // skyline towers above the rooftops, a starry strip of sky between the buildings
+  for (const sd of [-1, 1]) for (let k = 0; k < 7; k++) {
+    const h = 26 + r() * 30, w = 8 + r() * 6, z = 20 - k * 15 - r() * 4, tex = nightFacade(Math.floor(r() * 9999), '#1c1830', Math.round(h / 3.5), 6);
+    const tm = new THREE.MeshStandardMaterial({ color: '#2a2440', map: tex, emissive: '#ffffff', emissiveMap: tex, emissiveIntensity: 0.7, roughness: 0.8 });
+    const tw = new THREE.Mesh(new THREE.BoxGeometry(w, h, w), tm); tw.position.set(sd * (14 + r() * 6), h / 2, z); S.add(tw);
+    if (r() < 0.5) { const bl = new THREE.Mesh(new THREE.SphereGeometry(0.35, 8, 6), new THREE.MeshBasicMaterial({ color: '#ff2a40', toneMapped: false })); bl.position.set(tw.position.x, h + 0.4, z); S.add(bl); }
+  }
+  skyT.material = new THREE.MeshBasicMaterial({ map: T.label(256, 2048, (x, W, H) => { const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#241a4a'); g.addColorStop(0.5, '#0b0a22'); g.addColorStop(1, '#241a4a'); x.fillStyle = g; x.fillRect(0, 0, W, H); const rr = T.rng(5); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(255,255,240,${rr() * 0.8})`; x.fillRect(rr() * W, rr() * H, 1.5, 1.5); } }).texture, fog: false, side: THREE.DoubleSide });
+  skyT.scale.set(9, 1, 1); skyT.position.y = 62;
   const cars = [];
   for (let i = 0; i < 4; i++) {
-    const g = new THREE.Group(); const dir = i % 2 ? 1 : -1;
-    const body = new THREE.Mesh(new THREE.BoxGeometry(4, 1.1, 1.8), M({ color: ['#20232c', '#5a1a20', '#d0d4dc', '#1c2e4a'][i], roughness: 0.3, clearcoat: 1 })); body.position.y = 0.7; g.add(body);
-    const hl = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 0.18), new THREE.MeshBasicMaterial({ color: dir > 0 ? '#fff6dd' : '#ff2a2a', toneMapped: false })); hl.position.set(0, 0.75, 0.91); g.add(hl);
-    const hl2 = hl.clone(); hl2.position.x = 1.6; g.add(hl2); const hl3 = hl.clone(); hl3.position.x = -1.6; g.add(hl3);
+    const dir = i % 2 ? 1 : -1, g = car(['#c9ccd4', '#8a1424', '#1d2230', '#e0b020'][i], { lightsOn: true }); g.rotation.y = dir > 0 ? 0 : Math.PI;
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(7, 2.4), new THREE.MeshBasicMaterial({ map: glowTex('#fff1c8'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0.45 }));
+    beam.rotation.set(-Math.PI / 2, 0, Math.PI / 2); beam.position.set(5.5, 0.02, 0); g.add(beam);
     g.position.set(0, 0, Z1 - (dir > 0 ? 8 : 4)); S.add(g); cars.push({ g, dir, ph: i * 7.3, speed: 9 + i * 2 });
   }
   // light: dark blue night + mood lights

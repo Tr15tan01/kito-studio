@@ -27,7 +27,10 @@ export default {
   // your own music: drop an MP3 in this folder's music/ and add e.g.
   //   { file: 'music/fight.mp3', from: 'fight', to: 'slowmo', vol: 0.9, replace: true, fadeIn: 0.1, fadeOut: 0.4, offset: 0 }
   // from/to = shot ids (or at/dur in seconds); replace: true mutes the generated score while it plays.
-  tracks: [],
+  tracks: [
+    { file: 'music/fight.mp3', at: 0, dur: 2.7, offset: 21.0, vol: 0.62, replace: true, fadeIn: 0.05, fadeOut: 0.35 },          // hook (flash-forward)
+    { file: 'music/fight.mp3', from: 'fight', to: 'slowmo', offset: 10.9, vol: 0.62, replace: true, fadeIn: 0.05, fadeOut: 0.3 }, // the fantasy fight
+  ],
   dialogue: {
     N1: { who: 'night', en: 'Alto had one simple rule: never look for trouble.', ka: 'ალტოს ერთი მარტივი წესი ჰქონდა: არასდროს მოეძებნა უსიამოვნება.' },
     D1: { who: 'dre', en: 'Yo! Where you going, man?', ka: 'ეი! სად მიდიხარ, ძმაო?' },
