@@ -65,8 +65,8 @@ export function compile(ep) {
     out.tracks[who].sort((a, b) => a.t - b.t);
     out.tracks[who] = out.tracks[who].map(k => {
       const vals = {}; const snap = [];
-      if (k.pose) Object.assign(vals, { phone: 0, phoneFace: 0, papers: 0, fist: 0, scribble: 0, fidget: 0, cup: 0, cupR: 0, palm: 0, pocket: 0, trolley: 0 }, POSES[k.pose], POSES2D[k.pose]);
-      if (k.expr) Object.assign(vals, EXPR[k.expr]);
+      if (k.pose) Object.assign(vals, { sit: 0, phone: 0, phoneFace: 0, papers: 0, fist: 0, scribble: 0, fidget: 0, cup: 0, cupR: 0, palm: 0, pocket: 0, trolley: 0, mug: 0, pillow: 0, blanket: 0 }, POSES[k.pose], POSES2D[k.pose]);
+      if (k.expr) Object.assign(vals, { brow1: 0, eyeL: 1, eyeR: 1 }, EXPR[k.expr]);
       if (k.place) { const [x, y, z, ry] = k.place; Object.assign(vals, { px: x, py: y, pz: z, ry }); snap.push('px', 'py', 'pz', 'ry'); }
       if (k.look !== undefined) { if (k.look === null) vals.lookW = 0; else if (Array.isArray(k.look)) Object.assign(vals, { lookX: k.look[0], lookY: k.look[1], lookZ: k.look[2], lookW: 1 }); else vals.lookW = 1; }
       for (const key in k) if (!['t', 'b', 'ease', 'set', 'pose', 'expr', 'place', 'look'].includes(key)) vals[key] = k[key];
@@ -119,15 +119,15 @@ export class Episode {
   initWorld() {
     const ep = this.ep;
     // build only the sets this episode uses
-    const builders = { office: SETS.buildOffice, showroom: SETS.buildShowroom, street: SETS.buildStreet, tbilisi: buildTbilisi };
-    const used = new Set(ep.shots.map(s => s.set)); this.sets = {};
+    const builders = { office: SETS.buildOffice, showroom: SETS.buildShowroom, street: SETS.buildStreet, home: SETS.buildHome, tbilisi: buildTbilisi };
+    const used = new Set([...ep.shots.map(s => s.set), ...(ep.sets ?? [])]); this.sets = {};
     for (const k of used) this.sets[k] = builders[k](ep);
     for (const [k, s] of Object.entries(this.sets)) {
-      s.environment = s.userData.env ?? this.envTex; s.environmentIntensity = ({ office: 0.55, showroom: 0.9, street: 0.45 }[k] ?? s.userData.envI ?? 0.5) * (ep.look?.env ?? 1);
+      s.environment = s.userData.env ?? this.envTex; s.environmentIntensity = ({ office: 0.55, showroom: 0.9, street: 0.45, home: 0.3 }[k] ?? s.userData.envI ?? 0.5) * (ep.look?.env ?? 1);
       if (!s.background) s.background = new THREE.Color(s.userData.bg ?? '#000');
     }
     this.actors = {};
-    for (const [name, spec] of Object.entries(ep.cast)) this.actors[name] = spec.style === 'toon' ? new Toon({ name, ...spec }) : new Character({ name, ...spec });
+    for (const [name, spec] of Object.entries(ep.cast)) this.actors[name] = spec.style === 'toon' ? new Toon({ name, limbs: ep.limbs, ...spec }) : new Character({ name, ...spec });
     this.toon = Object.values(this.actors).some(a => a.isToon);
     if (ep.look?.toonTint) for (const A of Object.values(this.actors)) if (A.isToon) A.mesh.material.color.set(ep.look.toonTint);
     if (ep.look?.noFog) for (const s of Object.values(this.sets)) s.fog = null;
@@ -189,10 +189,15 @@ export class Episode {
     for (const L of this.ep.lines) { if (L.who !== who) continue; const d = this.voices[L.id]?.buffer?.duration ?? 1.4; if (t >= L.t - 0.3 && t < L.t + d + 0.3) return clamp((t - L.t + 0.3) / 0.4, 0, 1) * clamp((L.t + d + 0.3 - t) / 0.4, 0, 1); }
     return 0;
   }
+  speakAmt(who, t) {
+    let m = 0;
+    for (const L of this.ep.lines) { if (L.who !== who) continue; const d = this.voices[L.id]?.buffer?.duration ?? 1.4; m = Math.max(m, clamp(Math.min(t - L.t + 0.15, L.t + d + 0.35 - t) / 0.35, 0, 1)); }
+    return m;
+  }
 
   propsAt(t) {
     // replay prop events up to t (deterministic)
-    const st = { attach: { kitoPhone: 'none', bossPhone: 'none' }, screen: { kitoPhone: 'home', bossPhone: 'call' }, sign: 0, flash: 0, freshener: 0, door: 0 };
+    const st = { attach: { kitoPhone: 'none', bossPhone: 'none' }, screen: { kitoPhone: 'home', bossPhone: 'call' }, sign: 0, flash: 0, freshener: 0, door: 0, curtain: 0, lights: 0, brake: 0, drive: null };
     for (const p of this.ep.props) {
       if (p.t > t) break;
       if (p.kind === 'attach') { const [obj, to] = p.name.split('>'); st.attach[obj] = to; }
@@ -200,6 +205,15 @@ export class Episode {
       if (p.kind === 'sign') st.sign = clamp((t - p.t) / (p.arg ?? 1), 0, 1);
       if (p.kind === 'door') { const from = st.door; st.door = from + (+p.name - from) * ease(clamp((t - p.t) / (p.arg ?? 0.5), 0, 1)); }
       if (p.kind === 'flash') st.flash = Math.max(0, 1 - (t - p.t) / (p.arg ?? 0.25));
+      if (p.kind === 'curtain') { const from = st.curtain; st.curtain = from + (+p.name - from) * ease(clamp((t - p.t) / (p.arg ?? 1), 0, 1)); }
+      if (p.kind === 'lights') st.lights = +p.name;
+      if (p.kind === 'drive') { // car rolls from x0 to x1 (car's local +x), braking to a stop, with nose dive and rebound
+        const [x0, x1] = p.name.split('>').map(Number), D = p.arg ?? 3, u = clamp((t - p.t) / D, 0, 1), dx = x1 - x0;
+        const x = x0 + dx * (1 - (1 - u) * (1 - u)), dec = 2 * Math.abs(dx) / (D * D);
+        const after = Math.max(0, t - p.t - D), dive = Math.min(0.022, dec * 0.006);
+        const pitch = u < 1 ? dive * clamp(u * 6, 0, 1) : dive * Math.exp(-after * 4.5) * Math.cos(after * 11);
+        st.drive = { x, dist: x - x0, pitch }; st.brake = u > 0.25 && after < 0.6 ? 1 : 0;
+      }
     }
     return st;
   }
@@ -246,10 +260,12 @@ export class Episode {
         }
         { const f = Math.max(0, (t - shot.t) / G.dt), i = Math.min(G.cyc.length - 2, Math.floor(f)), w = f - i; v.cyc = G.cyc[i] + (G.cyc[i + 1] - G.cyc[i]) * w; }
       }
+      v.speak = this.speakAmt(name, t);
       A.apply(v, t, this.talkAmp(name, t), this.speakK(name, t));
+      if (A.isToon) A.mesh.material.color.set(shot.tint ?? set.userData.toonTint ?? this.ep.look?.toonTint ?? '#ffffff');
     }
     // car interior mode
-    const carObj = set.userData.car; if (carObj) { SETS.setInterior(carObj, !!shot.interior); if (shot.carGlass !== undefined) carObj.userData.glass.material.opacity = shot.carGlass; }
+    const carObj = set.userData.car; if (carObj) { SETS.setInterior(carObj, !!shot.interior, shot.glass); if (shot.carGlass !== undefined) carObj.userData.glass.material.opacity = shot.carGlass; }
     if (carObj?.userData.freshener) carObj.userData.freshener.rotation.z = Math.sin(t * 1.7) * 0.08;
     // props
     const ps = this.propsAt(t);
@@ -261,7 +277,13 @@ export class Episode {
       SETS.drawPhone(ob, ps.screen[id], t - (ps.screenT ?? 0));
     }
     if (this.sets.office?.userData.door) this.sets.office.userData.door.rotation.y = -ps.door * 1.45;
-    const sp = this.sets.showroom?.userData;
+    if (set.userData.setCurtain) set.userData.setCurtain(ps.curtain);
+    if (carObj?.userData.setLights) {
+      carObj.userData.setLights(!!ps.lights, ps.brake);
+      const b = set.userData.carBase;
+      if (b) { carObj.position.set(b[0] + (ps.drive ? ps.drive.x : 0), b[1], b[2]); SETS.poseCar(carObj, ps.drive?.dist ?? 0, ps.drive?.pitch ?? 0); }
+    }
+    const sp = this.sets.showroom?.userData ?? {};
     if (shot.set === 'showroom') {
       SETS.drawContract(sp.sigPaper, ps.sign);
       const [u, v] = SETS.sigPoint(ps.sign);
@@ -269,6 +291,7 @@ export class Episode {
       sp.pen.rotation.set(-0.5, 0, 0.35);
     }
     if (carObj?.userData.contract) SETS.drawContract(carObj.userData.contract, 1);
+    if (shot.page && set.userData.page2) SETS.drawPage(set.userData.page2, shot.page);
     // camera + post
     this.placeCamera(shot, lt);
     this.camera.updateMatrixWorld(true);
@@ -326,7 +349,7 @@ export class Episode {
     // a short line stays up long enough to read its Georgian sentence (until the next line starts)
     const Ls = this.ep.lines;
     for (let i = 0; i < Ls.length; i++) {
-      const L = Ls[i], d = this.voices[L.id]?.buffer?.duration ?? L.dur ?? 1.5, next = Ls[i + 1]?.t ?? Infinity;
+      const L = Ls[i]; if (L.nocap) continue; const d = this.voices[L.id]?.buffer?.duration ?? L.dur ?? 1.5, next = Ls[i + 1]?.t ?? Infinity;
       const read = Math.max(d + 0.35, Math.min(next - L.t - 0.06, 1.3 + (L.ka?.length ?? 0) * 0.045, d + 2.2));
       if (t >= L.t - 0.05 && t < L.t + read) line = { ...L, d };
     }

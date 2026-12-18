@@ -18,6 +18,7 @@ export default {
   theme: { '--y': '#c6ff3d' },
   musicVol: 0.5, duck: 0.5,
   autoFit: true,
+  limbs: 'full',   // trousers + full sleeves (Kito series uses the default thin stick limbs)
   look: { bloom: 0, lift: 0, noDof: true, sat: 1.15, vig: 0.12, grain: 0, exposure: { tbilisi: 1.05 }, env: 1 },
   cast: cast('alto', 'gio', 'nika', 'nata'),
   dialogue: {

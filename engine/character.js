@@ -79,6 +79,14 @@ export const EXPR = {
   determined: { smile: 0.35, browUp: 0, browIn: 0.8, browSad: 0, eyeOpen: 0.85, squint: 0.35, jaw: 0, mustDroop: 0 },
   amazed: { smile: 0.45, browUp: 0.9, browIn: 0, browSad: 0, eyeOpen: 1.3, squint: 0, jaw: 0.3, mustDroop: 0 },
   soft: { smile: 0.55, browUp: 0.3, browIn: 0, browSad: 0.25, eyeOpen: 0.75, squint: 0.2, jaw: 0, mustDroop: 0 },
+  // Sleep On It
+  unimpressed: { smile: -0.12, browUp: 0, browIn: 0.2, browSad: 0.1, eyeOpen: 0.6, squint: 0.25, jaw: 0 },
+  sarcastic: { smile: 0.38, browUp: 0.05, browIn: 0, browSad: 0, eyeOpen: 0.64, squint: 0.3, jaw: 0, brow1: 0.8 },
+  oneBrow: { smile: 0, browUp: 0, browIn: 0.1, browSad: 0, eyeOpen: 0.75, squint: 0.1, jaw: 0, brow1: 1 },
+  surprisedFlat: { smile: 0, browUp: 0.6, browIn: 0, browSad: 0, eyeOpen: 0.9, squint: 0, jaw: 0 },
+  asleep: { smile: 0.05, browUp: 0, browIn: 0, browSad: 0.2, eyeOpen: 0, squint: 0, jaw: 0.12, mustDroop: 0.3 },
+  sheepish: { smile: 0.45, browUp: 0.35, browIn: 0, browSad: 0.75, eyeOpen: 0.9, squint: 0.15, jaw: 0, mustDroop: 0.05 },
+  grin: { smile: 1, browUp: 0.4, browIn: 0, browSad: 0.2, eyeOpen: 1.0, squint: 0.1, jaw: 0.3, mustDroop: 0 },
 };
 
 // ---------------------------------------------------------------- materials

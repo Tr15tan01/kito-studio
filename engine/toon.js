@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 
 const OL = '#2e2019';
-const W = 1.4, H = 2.0, CW = 1400, CH = 2000, PPM = CW / W, TEX = 2048; // world size of the billboard and canvas size
+const W = 2.2, H = 2.0, CW = 2200, CH = 2000, PPM = CW / W, TEX = 2048; // world size of the billboard and canvas size
 const clamp = (x, a, b) => Math.min(b, Math.max(a, x));
 const rad = d => d * Math.PI / 180;
 
@@ -45,10 +45,20 @@ export const POSES2D = {
   yell: { sit: 1, ra1: 18, ra2: -118, la1: 95, la2: 150 },
   honk: { sit: 1, ra1: 18, ra2: -95, la1: 18, la2: -95, fist: 0 },
   sitPhone: { sit: 1, ra1: 10, ra2: -140, la1: 12, la2: -70, phone: 1, phoneFace: 0 },
-  shrug: { ra1: 40, ra2: 110, la1: 40, la2: 110 },
   giveCupR: { ra1: 62, ra2: 78, la1: 6, la2: -48, cupR: 1, pocket: 1 },
   touchEar: { ra1: 6, ra2: -48, la1: 150, la2: -170, pocket: 1, cup: 0 },
   sitPhoneB: { sit: 1, ra1: 10, ra2: -140, la1: 12, la2: -70, phone: 1, phoneFace: 0 },
+  // Sleep On It
+  armsCrossed: { ra1: 12, ra2: -112, la1: 12, la2: -118 },
+  holdMug: { ra1: 14, ra2: -128, la1: 10, la2: -112, mug: 1 },
+  sipMug: { ra1: 62, ra2: -150, la1: 10, la2: -112, mug: 1 },
+  explain: { ra1: 28, ra2: -48, la1: 30, la2: -40 },
+  shrug: { ra1: 40, ra2: 70, la1: 40, la2: 70 },
+  handOver: { ra1: 10, ra2: -112, la1: 62, la2: 78, pillow: 1 },
+  hugPillow: { ra1: 10, ra2: -100, la1: 10, la2: -100, pillow: 2 },
+  sleepCar: { sit: 1, ra1: 6, ra2: -95, la1: 6, la2: -95, pillow: 2, blanket: 1 },
+  readPapers: { ra1: 12, ra2: -125, la1: 12, la2: -125, papers: 1 },
+  pointSelf: { ra1: 12, ra2: -150, la1: 22, la2: -60 },
 };
 // stride (two steps, metres) for a walking / running speed; `slow` = slow-motion factor (strides of the real-time speed, played slower)
 export function strideOf(spec, v, run = 0, slow = 1) {
@@ -56,7 +66,7 @@ export function strideOf(spec, v, run = 0, slow = 1) {
   const w = clamp((0.45 + 0.7 * ve) * k, 0.3, 1.9), r = clamp((1.2 + 0.3 * ve) * Math.sqrt(k), 1.2, 4);
   return w + (r - w) * clamp(run, 0, 1);
 }
-export const DEF2D = { slow: 1, walk: 0, nudge: 0, ra1: 8, ra2: 4, la1: 8, la2: 4, phone: 0, phoneFace: 0, papers: 0, fist: 0, sweat: 0, sparkle: 0, cup: 0, cupR: 0, palm: 0, pocket: 0, trolley: 0, cupDrain: 0, bud: 1, hidden: 0, run: 0 };
+export const DEF2D = { slow: 1, walk: 0, nudge: 0, ra1: 8, ra2: 4, la1: 8, la2: 4, phone: 0, phoneFace: 0, papers: 0, fist: 0, sweat: 0, sparkle: 0, cup: 0, cupR: 0, palm: 0, pocket: 0, trolley: 0, cupDrain: 0, bud: 1, hidden: 0, run: 0, mug: 0, pillow: 0, blanket: 0, brow1: 0, eyeL: 1, eyeR: 1, speak: 0, page: 0 };
 
 export class Toon {
   constructor(spec) {
@@ -97,7 +107,9 @@ export class Toon {
     const D = Math.hypot(cam.position.x - wp.x, cam.position.z - wp.z), nd = Math.min(p.nudge ?? 0, D * 0.6);
     // high cameras: lean the cutout back so it faces up at the lens (aerial shots stay readable)
     const el = Math.atan2(cam.position.y - (wp.y + 0.9 * this.S), D);
-    this.pivot.rotation.order = 'YXZ'; this.pivot.rotation.x = -clamp(el - 0.35, 0, 1.15) * 0.92;
+    // (only when the lens is above head height: a close-up shot from chest level must not lean the cutout)
+    const above = clamp((cam.position.y - (wp.y + 1.2 * this.S)) / (0.3 * this.S), 0, 1), tilt = -clamp(el - 0.35, 0, 1.15) * 0.92;
+    this.pivot.rotation.order = 'YXZ'; this.pivot.rotation.x = tilt * above;
     // which way the character moves on screen (drives the walk/run drawing)
     const vx = p.vx ?? 0, vz = p.vz ?? 0; this.speed = Math.hypot(vx, vz); this.wdir = 0; this.wlat = 0;
     if (this.speed > 0.05) { const rgt = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0); const lat = (vx * rgt.x + vz * rgt.z) / this.speed; this.wdir = Math.sign(lat) || 1; const u = clamp((Math.abs(lat) - 0.4) / 0.45, 0, 1); this.wlat = u * u * (3 - 2 * u); }
@@ -121,7 +133,8 @@ export class Toon {
     }
     if (!Number.isFinite(lx) || !Number.isFinite(ly)) lx = ly = 0; // looking straight into the lens
     if (!(p.lookW > 0) && this.wlat > 0 && !(p.sit > 0.5)) lx += this.wdir * this.wlat * 0.5 * clamp((this.speed ?? 0) / 0.3, 0, 1);
-    lx = clamp(lx + p.headYaw, -1, 1); ly = clamp(ly + p.headPitch, -1, 1);
+    const dk = Math.floor(this.t / 1.35 + this.ph[0]), dh = n => { const v = Math.sin(n * 127.1 + this.ph[1] * 311.7) * 43758.5453; return v - Math.floor(v) - 0.5; };   // small idle head drift
+    lx = clamp(lx + p.headYaw + dh(dk) * 0.12 * (1 - 0.5 * (p.speak ?? 0)), -1, 1); ly = clamp(ly + p.headPitch + dh(dk + 7) * 0.06, -1, 1);
     if (this.spec.cheap) { if (this.drawn) return; this.drawn = true; this.mesh.scale.set(W, H, 1); this.mesh.position.set(0, H / 2, 0); this.win = [-W / 2, W / 2, 0, H]; }
     else this.fitWindow(cam);
     this.draw(p, lx, ly);
@@ -146,6 +159,20 @@ export class Toon {
     this.mesh.scale.set(w[1] - w[0], w[3] - w[2], 1); this.mesh.position.set((w[0] + w[1]) / 2, (w[2] + w[3]) / 2, 0);
   }
 
+  backHair(x, R) {
+    const s = this.spec; x.fillStyle = s.hairColor ?? '#3a2418'; x.strokeStyle = OL; x.lineWidth = 10;
+    x.beginPath(); x.moveTo(-R * 1.05, 0); x.arc(0, 0, R * 1.13, Math.PI, 0);
+    x.quadraticCurveTo(R * 1.3, R * 0.9, R * 1.28, R * 1.55); x.quadraticCurveTo(R * 1.05, R * 1.72, R * 0.75, R * 1.6);
+    x.lineTo(-R * 0.75, R * 1.6); x.quadraticCurveTo(-R * 1.05, R * 1.72, -R * 1.28, R * 1.55); x.quadraticCurveTo(-R * 1.3, R * 0.9, -R * 1.13, 0); x.closePath(); x.fill(); x.stroke();
+  }
+  drawBlanket(x, X, Y, shY, hipY) {
+    x.save(); x.beginPath(); x.moveTo(X(-0.34), Y(shY - 0.02)); x.quadraticCurveTo(X(0), Y(shY + 0.03), X(0.34), Y(shY - 0.02)); x.lineTo(X(0.38), Y(hipY - 0.3)); x.lineTo(X(-0.38), Y(hipY - 0.3)); x.closePath();
+    x.fillStyle = '#5b6fa8'; x.fill(); x.clip();
+    x.strokeStyle = 'rgba(244,211,94,.85)'; x.lineWidth = 10; for (let k = -0.3; k <= 0.3; k += 0.12) { x.beginPath(); x.moveTo(X(k), Y(shY + 0.1)); x.lineTo(X(k), Y(hipY - 0.4)); x.stroke(); }
+    x.strokeStyle = 'rgba(30,40,80,.5)'; x.lineWidth = 8; for (let k = 0; k < 4; k++) { const yy = shY - 0.05 - k * 0.12; x.beginPath(); x.moveTo(X(-0.4), Y(yy)); x.lineTo(X(0.4), Y(yy)); x.stroke(); }
+    x.restore(); x.beginPath(); x.moveTo(X(-0.34), Y(shY - 0.02)); x.quadraticCurveTo(X(0), Y(shY + 0.03), X(0.34), Y(shY - 0.02)); x.lineTo(X(0.38), Y(hipY - 0.3)); x.moveTo(X(-0.34), Y(shY - 0.02)); x.lineTo(X(-0.38), Y(hipY - 0.3));
+    x.strokeStyle = OL; x.lineWidth = 10; x.stroke();
+  }
   blinkAt(t) { for (const b of this.blinks) { if (b > t) break; const d = t - b; if (d < 0.14) return Math.sin(d / 0.14 * Math.PI); } return 0; }
 
   draw(p, lx, ly) {
@@ -178,8 +205,15 @@ export class Toon {
     const bob = Math.sin(t * 2 * Math.PI / 3.6 + this.ph[0]) * 0.004 * (1 - mv) + p.bounce * Math.abs(Math.sin(t * 9)) * 0.02 + pelv;
     const lean = dir * L * (wk * 0.04 + rn * 0.16);
     const fwd = {};
-    const shY = 1.27 - drop + bob, hipY = 0.86 - drop + bob;
+    const breath = Math.sin(t * 2 * Math.PI / 3.9 + this.ph[2]) * 0.005;
+    const shY = 1.27 - drop + bob + breath, hipY = 0.86 - drop + bob;
     x.lineCap = 'round'; x.lineJoin = 'round';
+    // head placement (needed early for long hair that falls behind the body)
+    const R = 0.2 * PPM, sp = p.speak ?? 0;
+    const nod = p.nod * Math.sin(t * 7) * 0.012 + this.talk * Math.sin(t * 9 + this.ph[1]) * 0.004 + sp * Math.sin(t * 2.6 + this.ph[0]) * 0.004;
+    const hx = X(lx * 0.012), hy = Y(this.headY(sit) + bob + breath * 0.6 - nod - p.gulp * 0.006);
+    const roll = p.headRoll + Math.sin(t * 0.5 + this.ph[2]) * 0.015 - lx * 0.04 + sp * Math.sin(t * 1.7 + this.ph[1]) * 0.045;
+    if (s.hair === 'long') { x.save(); x.translate(hx, hy + R * 0.85); x.rotate(roll * 0.6); x.translate(0, -R * 0.85); this.backHair(x, R); x.restore(); }
     // ---------------- legs: trousers (or stockings under a skirt) with knees, and proper shoes
     const legCol = s.skirt ? (s.legs ?? '#5d4c4a') : (s.pants ?? '#323846'), lwT = (s.skirt ? 0.05 : 0.074) * PPM, lwS = (s.skirt ? 0.044 : 0.064) * PPM;
     const seg = (A, B, w, c) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(X(A[0]), Y(A[1])); x.lineTo(X(B[0]), Y(B[1])); x.stroke(); };
@@ -206,7 +240,11 @@ export class Toon {
     }
     // the far leg first (it is behind the near one in side view)
     legs.sort((a, b) => (L > 0.35 ? (a.sx * dir) - (b.sx * dir) : 0));
-    for (const g of legs) { seg(g.Hp, g.K, lwT + 14, OL); seg(g.K, g.A, lwS + 14, OL); seg(g.Hp, g.K, lwT, legCol); seg(g.K, g.A, lwS, legCol); if (!s.skirt) { x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 5; x.beginPath(); x.moveTo(X(g.K[0] - 0.025), Y(g.K[1] + 0.02)); x.lineTo(X(g.K[0] + 0.02), Y(g.K[1] - 0.01)); x.stroke(); }
+    const stick = (s.limbs ?? 'stick') === 'stick';   // 'stick': thin stick limbs + a sleeve stub (Kito series); 'full': trousers and full sleeves (After Dark)
+    for (const g of legs) {
+      if (stick) { x.strokeStyle = OL; x.lineWidth = 17; x.beginPath(); x.moveTo(X(g.Hp[0]), Y(g.Hp[1])); x.lineTo(X(g.K[0]), Y(g.K[1])); x.lineTo(X(g.A[0]), Y(g.A[1])); x.stroke(); }
+      else { seg(g.Hp, g.K, lwT + 14, OL); seg(g.K, g.A, lwS + 14, OL); seg(g.Hp, g.K, lwT, legCol); seg(g.K, g.A, lwS, legCol); }
+      if (!stick && !s.skirt) { x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 5; x.beginPath(); x.moveTo(X(g.K[0] - 0.025), Y(g.K[1] + 0.02)); x.lineTo(X(g.K[0] + 0.02), Y(g.K[1] - 0.01)); x.stroke(); }
       // shoe: side view when walking across the screen, front view otherwise
       const side = sit < 0.5 && L > 0.35 && mv > 0.05, shoe = s.shoeColor ?? '#3b2618';
       x.save(); x.translate(X(g.A[0]), Y(g.A[1] - 0.035));
@@ -237,7 +275,8 @@ export class Toon {
       x.fillStyle = s.skirt; x.strokeStyle = OL; x.lineWidth = 10; x.beginPath();
       x.moveTo(X(-bw + 0.01), Y(hipY + 0.05)); x.lineTo(X(bw - 0.01), Y(hipY + 0.05)); x.lineTo(X(bw + 0.07), Y(hipY * 0.42)); x.quadraticCurveTo(X(0), Y(hipY * 0.36), X(-bw - 0.07), Y(hipY * 0.42)); x.closePath(); x.fill(); x.stroke();
     }
-    torso(); x.fillStyle = top; x.fill();
+    const topC = kind === 'cardigan' ? (s.cardiganColor ?? top) : top;
+    torso(); x.fillStyle = topC; x.fill();
     x.save(); torso(); x.clip();
     x.fillStyle = 'rgba(0,0,0,.08)'; x.fillRect(X(0.08), Y(shY + 0.05), 0.2 * PPM, (shY - hipY + 0.1) * PPM);
     if (kind === 'suit') {
@@ -254,11 +293,17 @@ export class Toon {
       x.strokeStyle = 'rgba(40,60,90,.45)'; x.lineWidth = 5; x.beginPath(); x.moveTo(X(0), Y(shY)); x.lineTo(X(0), Y(hipY + 0.04)); x.stroke();
       x.fillStyle = '#f7f7f2'; for (const by of [0.1, 0.19, 0.28]) { x.beginPath(); x.arc(X(0.018), Y(shY - by), 6, 0, 7); x.fill(); }
       x.fillStyle = '#3a2a20'; x.fillRect(X(-0.3), Y(hipY + 0.045), 0.6 * PPM, 0.04 * PPM); x.fillStyle = '#c9b27a'; x.fillRect(X(-0.025), Y(hipY + 0.05), 0.05 * PPM, 0.05 * PPM);
-    } else if (kind === 'cardigan') {
+    } else if (kind === 'cardigan' && !s.cardiganColor) {
       x.fillStyle = s.blouse ?? '#efe4d4'; x.beginPath(); x.moveTo(X(-0.08), Y(shY + 0.01)); x.lineTo(X(0.08), Y(shY + 0.01)); x.lineTo(X(0), Y(shY - 0.2)); x.closePath(); x.fill();
       x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineWidth = 6; x.beginPath(); x.moveTo(X(-0.08), Y(shY)); x.lineTo(X(0), Y(shY - 0.2)); x.lineTo(X(0), Y(hipY + 0.05)); x.moveTo(X(0.08), Y(shY)); x.lineTo(X(0), Y(shY - 0.2)); x.stroke();
       x.fillStyle = '#f1e7c9'; for (const by of [0.25, 0.32, 0.39]) { x.beginPath(); x.arc(X(0.025), Y(shY - by), 6, 0, 7); x.fill(); }
       x.strokeStyle = 'rgba(0,0,0,.25)'; x.lineWidth = 5; for (const sx of [-1, 1]) x.strokeRect(X(sx > 0 ? 0.06 : -0.15), Y(hipY + 0.15), 0.09 * PPM, 0.08 * PPM);
+    } else if (s.top === 'cardigan') {
+      x.fillStyle = s.shirtColor ?? '#f3ead8'; x.beginPath(); x.moveTo(X(-0.1), Y(shY + 0.01)); x.lineTo(X(0.1), Y(shY + 0.01)); x.lineTo(X(0), Y(shY - 0.3)); x.closePath(); x.fill();
+      x.strokeStyle = 'rgba(0,0,0,.3)'; x.lineWidth = 6; x.beginPath(); x.moveTo(X(-0.1), Y(shY + 0.01)); x.lineTo(X(0), Y(shY - 0.3)); x.lineTo(X(0), Y(hipY)); x.stroke();
+      x.fillStyle = '#e9dcc0'; for (const by of [0.36, 0.43]) { x.beginPath(); x.arc(X(0.022), Y(shY - by), 6, 0, 7); x.fill(); }
+      x.fillStyle = 'rgba(0,0,0,.1)'; x.fillRect(X(-0.3), Y(hipY + 0.045), 0.6 * PPM, 0.045 * PPM);
+      if (s.necklace) { x.strokeStyle = s.necklace; x.lineWidth = 4; x.beginPath(); x.arc(X(0), Y(shY + 0.06), 0.085 * PPM, 0.5, Math.PI - 0.5); x.stroke(); }
     } else {
       // bomber jacket: ribbed hem, collar, zipper, pocket seams
       x.fillStyle = s.ribColor ?? '#3a3a3c'; x.fillRect(X(-0.3), Y(hipY + 0.05), 0.6 * PPM, 0.06 * PPM);
@@ -289,7 +334,7 @@ export class Toon {
     }
     if (s.chain) { x.strokeStyle = '#d9dde3'; x.lineWidth = 6; x.setLineDash([7, 5]); x.beginPath(); x.moveTo(X(-0.09), Y(shY + 0.005)); x.quadraticCurveTo(X(0), Y(shY - 0.16), X(0.09), Y(shY + 0.005)); x.stroke(); x.setLineDash([]); }
     // ---------------- arms
-    const sleeve = top, idle_ = idle;
+    const sleeve = kind === 'cardigan' ? (s.cardiganColor ?? top) : top, idle_ = idle;
     const hands = {};
     const lo = this.loco, spk = this.speak ?? 0;
     for (const [side, sx] of [['r', -1], ['l', 1]]) {
@@ -297,7 +342,7 @@ export class Toon {
       if (p.fidget > 0) a2 += Math.sin(t * 7 + sx) * 6 * p.fidget;
       if (side === 'r' && p.scribble > 0) a2 += Math.sin(t * 24) * 8 * p.scribble;
       if (p.fist > 0) { a1 += Math.sin(t * 10) * 6 * p.fist; a2 += Math.sin(t * 10) * 8 * p.fist; }
-      const holding = p.pocket > 0.5 || (side === 'l' && (p.cup > 0.5 || p.trolley > 0.5)) || (side === 'r' && (p.cupR > 0.5 || p.phone > 0.5 || p.palm > 0.5));
+      const holding = p.pocket > 0.5 || p.papers > 0.5 || p.pillow > 0.5 || (side === 'r' && p.mug > 0.5) || (side === 'l' && (p.cup > 0.5 || p.trolley > 0.5)) || (side === 'r' && (p.cupR > 0.5 || p.phone > 0.5 || p.palm > 0.5));
       const free = holding ? 0 : clamp(1 - Math.max(0, Math.abs(a1 - 8) - 22) / 25, 0, 1) * (a2 > -60 ? 1 : 0);
       const af = -(lo.fwd?.[sx] ?? 0);   // arms swing against the same-side leg
       if (lo.wk > 0 && free > 0) { const sw = lo.dir * lo.L * 19 * af * lo.wk * free; a1 += sx * sw; a2 += sx * sw * 1.3 + sx * lo.dir * lo.L * Math.max(0, af) * 10 * lo.wk * free + (1 - lo.L) * lo.wk * 4 * af * free; }
@@ -306,22 +351,31 @@ export class Toon {
         const r1 = sx * G1 * lo.L + (1 - lo.L) * (20 + 12 * af), r2 = sx * G2 * lo.L + (1 - lo.L) * (-100 + 30 * af);
         const k = lo.rn * (side === 'l' && p.trolley > 0.5 ? 0.45 : 1); a1 += (r1 - a1) * k; a2 += (r2 - a2) * k;
       }
-      if (spk > 0 && free > 0 && side === 'r') a2 -= spk * free * (26 + 16 * Math.sin(t * 3.1 + this.ph[2]));   // talks with the hand a little
+      if (stick) { // Kito series: both hands gesture a little while speaking
+        const fr = !(p.phone > 0.5 && side === 'r') && p.papers < 0.5 && p.pillow < 0.5 && !(p.mug > 0.5 && side === 'r') && sit < 0.5;
+        if (fr) { const g = side === 'l' ? 1 : 0.55; a1 += sp * g * (Math.sin(t * 2.3 + this.ph[0] + sx) * 4 + 3); a2 += sp * g * (Math.sin(t * 3.1 + this.ph[1] + sx) * 10 - 6); }
+      } else if (spk > 0 && free > 0 && side === 'r') a2 -= spk * free * (26 + 16 * Math.sin(t * 3.1 + this.ph[2]));   // talks with the hand a little
       if (idle_ > 0 && free > 0) a1 += idle_ * 2.5 * Math.sin(t * 1.3 + sx);
+      a1 += Math.sin(t * 0.9 + this.ph[2] + sx) * 1.2; a2 += Math.sin(t * 1.1 + this.ph[0] - sx) * 1.6;
       const dirv = a => [sx * Math.sin(rad(a)), -Math.cos(rad(a))];
       const S = [sx * 0.19, shY - 0.05]; const d1 = dirv(a1), d2 = dirv(a2);
       const E = [S[0] + d1[0] * 0.26, S[1] + d1[1] * 0.26], Hd = [E[0] + d2[0] * 0.24, E[1] + d2[1] * 0.24];
       // full sleeves with a cuff, outlined
       const ln = (A, B, w, c) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(X(A[0]), Y(A[1])); x.lineTo(X(B[0]), Y(B[1])); x.stroke(); };
+      if (stick) {
+        x.beginPath(); x.moveTo(X(S[0]), Y(S[1])); x.lineTo(X(E[0]), Y(E[1])); x.lineTo(X(Hd[0]), Y(Hd[1])); x.strokeStyle = OL; x.lineWidth = 17; x.stroke();
+        const Sl = [S[0] + d1[0] * 0.11, S[1] + d1[1] * 0.11];
+        x.beginPath(); x.moveTo(X(S[0]), Y(S[1])); x.lineTo(X(Sl[0]), Y(Sl[1])); x.strokeStyle = OL; x.lineWidth = 52; x.stroke(); x.strokeStyle = sleeve; x.lineWidth = 38; x.stroke();
+        hands[side] = { x: X(Hd[0] + d2[0] * 0.035), y: Y(Hd[1] + d2[1] * 0.035), a: Math.atan2(-d2[1], d2[0]) };
+        continue;
+      }
       ln(S, E, 0.062 * PPM + 13, OL); ln(E, Hd, 0.054 * PPM + 13, OL); ln(S, E, 0.062 * PPM, sleeve); ln(E, Hd, 0.054 * PPM, sleeve);
       x.strokeStyle = 'rgba(0,0,0,.14)'; x.lineWidth = 0.054 * PPM; x.lineCap = 'butt'; const C0 = [Hd[0] - d2[0] * 0.035, Hd[1] - d2[1] * 0.035]; x.beginPath(); x.moveTo(X(C0[0]), Y(C0[1])); x.lineTo(X(Hd[0]), Y(Hd[1])); x.stroke(); x.lineCap = 'round';
       hands[side] = { x: X(Hd[0] + d2[0] * 0.04), y: Y(Hd[1] + d2[1] * 0.04), a: Math.atan2(-d2[1], d2[0]) };
     }
     // ---------------- head
-    const R = 0.2 * PPM;
-    const nod = p.nod * Math.sin(t * 7) * 0.012 + this.talk * Math.sin(t * 9 + this.ph[1]) * 0.004;
-    const hx = X(lx * 0.012), hy = Y(this.headY(sit) + bob - nod - p.gulp * 0.006);
-    x.save(); x.translate(hx, hy + R * 0.85); x.rotate(p.headRoll + Math.sin(t * 0.5 + this.ph[2]) * 0.015 - lx * 0.04); x.translate(0, -R * 0.85);
+    if (p.blanket > 0.5) this.drawBlanket(x, X, Y, shY, hipY);
+    x.save(); x.translate(hx, hy + R * 0.85); x.rotate(roll); x.translate(0, -R * 0.85);
     this.drawHead(x, R, p, lx, ly);
     x.restore();
     // ---------------- hands & props on top
@@ -371,11 +425,32 @@ export class Toon {
       x.beginPath(); x.arc(h.x, h.y, p.fist > 0.5 ? 25 : 22, 0, 7); x.fill(); x.stroke();
       if (p.fist < 0.5) { x.beginPath(); x.ellipse(h.x + Math.cos(h.a + (side === 'r' ? -1.6 : 1.6)) * 16, h.y - Math.sin(h.a + (side === 'r' ? -1.6 : 1.6)) * 16, 8, 12, -h.a, 0, 7); x.fill(); x.stroke(); }
     }
+    if (p.mug > 0.5) {
+      const h = hands.r; x.save(); x.translate(h.x + 6, h.y - 34);
+      x.fillStyle = s.mugColor ?? '#f2f0ea'; x.strokeStyle = OL; x.lineWidth = 7; rr(x, -26, -36, 52, 62, 8); x.fill(); x.stroke();
+      x.beginPath(); x.arc(30, -6, 14, -1.3, 1.3); x.lineWidth = 8; x.stroke();
+      x.fillStyle = '#c94f4f'; x.fillRect(-20, -18, 40, 9);
+      x.strokeStyle = 'rgba(255,255,255,.55)'; x.lineWidth = 5; for (const k of [-8, 8]) { x.beginPath(); x.moveTo(k, -44); x.quadraticCurveTo(k + 10 * Math.sin(t * 2 + k), -62, k, -80); x.stroke(); }
+      x.restore();
+      x.fillStyle = '#fbf8f2'; x.strokeStyle = OL; x.lineWidth = 8; x.beginPath(); x.arc(h.x, h.y, 18, 0, 7); x.fill(); x.stroke();
+    }
+    if (p.pillow > 0.5) {
+      const hug = p.pillow > 1.5, h = hug ? { x: (hands.r.x + hands.l.x) / 2, y: (hands.r.y + hands.l.y) / 2 } : hands.l;
+      x.save(); x.translate(h.x + (hug ? 0 : 100), h.y - (hug ? 10 : 40)); x.rotate(hug ? 0.06 : -0.12); x.scale(hug ? 1.7 : 2.0, hug ? 1.7 : 2.0);
+      if (!hug) { x.fillStyle = '#5b6fa8'; rr(x, -120, 30, 220, 60, 12); x.fill(); x.strokeStyle = OL; x.lineWidth = 7; x.stroke(); x.strokeStyle = '#f4d35e'; x.lineWidth = 5; for (const k of [-80, -30, 20, 70]) { x.beginPath(); x.moveTo(k, 32); x.lineTo(k, 88); x.stroke(); } }
+      x.fillStyle = '#fbfaf5'; x.strokeStyle = OL; x.lineWidth = 8;
+      x.beginPath(); x.moveTo(-110, -60); x.quadraticCurveTo(0, -78, 110, -60); x.quadraticCurveTo(126, 0, 110, 60); x.quadraticCurveTo(0, 76, -110, 60); x.quadraticCurveTo(-126, 0, -110, -60); x.closePath(); x.fill(); x.stroke();
+      x.strokeStyle = 'rgba(46,32,25,.25)'; x.lineWidth = 5; x.beginPath(); x.moveTo(-60, -20); x.quadraticCurveTo(0, 10, 60, -15); x.stroke();
+      x.restore();
+      if (hug) for (const side of ['r', 'l']) { const hh = hands[side]; x.fillStyle = '#fbf8f2'; x.strokeStyle = OL; x.lineWidth = 8; x.beginPath(); x.arc(hh.x, hh.y, 18, 0, 7); x.fill(); x.stroke(); }
+      else { const hh = hands.l; x.fillStyle = '#fbf8f2'; x.strokeStyle = OL; x.lineWidth = 8; x.beginPath(); x.arc(hh.x, hh.y, 18, 0, 7); x.fill(); x.stroke(); }
+    }
     if (p.papers > 0.5) {
       const mx = (hands.r.x + hands.l.x) / 2, my = (hands.r.y + hands.l.y) / 2;
       x.save(); x.translate(mx, my - 30); x.rotate(-0.08);
       x.fillStyle = '#ffffff'; x.fillRect(-90, -120, 180, 150); x.strokeStyle = OL; x.lineWidth = 7; x.strokeRect(-90, -120, 180, 150);
       x.fillStyle = '#c8102e'; x.fillRect(-70, -100, 90, 14); x.fillStyle = '#bbb'; for (let i = 0; i < 4; i++) x.fillRect(-70, -70 + i * 22, 130 - i * 15, 8);
+      if (p.page > 0.5) { x.fillStyle = '#2e2019'; x.font = '800 22px Montserrat, sans-serif'; x.textAlign = 'right'; x.fillText(p.page > 2.5 ? 'p.3' : p.page > 1.5 ? 'p.2' : 'p.1', 80, 18); }
       x.restore();
     }
     x.restore(); // lean
@@ -413,6 +488,11 @@ export class Toon {
       x.beginPath(); x.moveTo(-R * 1.05, -R * 0.02); x.quadraticCurveTo(-R * 0.95, -R * 0.5, -R * 0.42 + fx * 0.5, -R * 0.6); x.lineTo(-R * 0.3 + fx * 0.5, -R * 0.52);
       x.quadraticCurveTo(R * 0.45 + fx * 0.5, -R * 0.8, R * 1.02, -R * 0.12); x.lineTo(R * 1.1, -R * 1.2); x.lineTo(-R * 1.1, -R * 1.2); x.closePath(); x.fill(); x.stroke();
       x.strokeStyle = 'rgba(255,255,255,.35)'; x.lineWidth = 8; x.beginPath(); x.arc(R * 0.2, -R * 0.15, R * 0.62, -2.3, -1.4); x.stroke();
+    } else if (hair === 'long') {
+      x.beginPath(); x.moveTo(-R * 1.1, R * 0.2); x.lineTo(-R * 1.0, -R * 0.2);
+      x.quadraticCurveTo(-R * 0.75 + fx * 0.4, -R * 0.12, -R * 0.35 + fx * 0.5, -R * 0.52); x.quadraticCurveTo(R * 0.2 + fx * 0.5, -R * 0.38, R * 0.98, -R * 0.05);
+      x.lineTo(R * 1.1, R * 0.2); x.lineTo(R * 1.1, -R * 1.2); x.lineTo(-R * 1.1, -R * 1.2); x.closePath(); x.fill(); x.stroke();
+      x.strokeStyle = 'rgba(255,255,255,.18)'; x.lineWidth = 9; x.beginPath(); x.arc(-R * 0.15, -R * 0.15, R * 0.72, -2.5, -1.7); x.stroke();
     } else if (hair === 'bald') {
       for (const sx of [-1, 1]) { x.beginPath(); x.ellipse(sx * R * 0.92, -R * 0.05, R * 0.2, R * 0.33, sx * 0.2, 0, 7); x.fill(); }
       x.fillStyle = 'rgba(255,255,255,.7)'; x.beginPath(); x.ellipse(-R * 0.35, -R * 0.68, R * 0.18, R * 0.07, -0.4, 0, 7); x.fill();
@@ -420,9 +500,13 @@ export class Toon {
     x.restore();
     x.strokeStyle = OL; x.lineWidth = 11; x.beginPath(); x.arc(0, 0, R, 0, 7); x.stroke();
     if (hair === 'bald') { x.fillStyle = s.hairColor; x.lineWidth = 7; for (const sx of [-1, 1]) { x.beginPath(); x.ellipse(sx * R * 0.97, -R * 0.02, R * 0.12, R * 0.26, sx * 0.2, 0, 7); x.fill(); x.stroke(); } }
-    // ears (small half-discs) for character
+    // ears (small half-discs) for character; long hair covers them with side locks
     x.fillStyle = '#fbf8f2'; x.lineWidth = 8;
-    if (!wrap) for (const sx of [-1, 1]) { x.beginPath(); x.arc(sx * R * 1.0 - fx * 0.2, R * 0.08, R * 0.13, sx > 0 ? -1.4 : 1.75, sx > 0 ? 1.4 : 4.55); x.fill(); x.stroke(); }
+    if (hair === 'long') {
+      x.fillStyle = s.hairColor ?? '#3a2418'; x.strokeStyle = OL; x.lineWidth = 9;
+      for (const sx of [-1, 1]) { x.beginPath(); x.moveTo(sx * R * 0.86, -R * 0.45); x.quadraticCurveTo(sx * R * 1.22, -R * 0.1, sx * R * 1.16, R * 0.75); x.quadraticCurveTo(sx * R * 1.0, R * 1.05, sx * R * 0.84, R * 0.95); x.quadraticCurveTo(sx * R * 0.98, R * 0.3, sx * R * 0.86, -R * 0.45); x.closePath(); x.fill(); x.stroke(); }
+      if (s.earrings) { x.fillStyle = s.earrings; for (const sx of [-1, 1]) { x.beginPath(); x.arc(sx * R * 1.02, R * 0.42, R * 0.05, 0, 7); x.fill(); } }
+    } else if (!wrap) for (const sx of [-1, 1]) { x.beginPath(); x.arc(sx * R * 1.0 - fx * 0.2, R * 0.08, R * 0.13, sx > 0 ? -1.4 : 1.75, sx > 0 ? 1.4 : 4.55); x.fill(); x.stroke(); }
     if (wrap) { // front band of the hood / scarf around the face
       x.save(); if (wrap.knot) { x.beginPath(); x.rect(-R * 2, -R * 2, R * 4, R * 2.75); x.clip(); }
       x.beginPath(); ell(wrap.o); ell(wrap.i, true); x.fillStyle = wrap.col; x.fill('evenodd');
@@ -441,12 +525,13 @@ export class Toon {
       x.fillStyle = OL; x.beginPath(); x.arc(-R * 0.05, -R * 1.07, R * 0.05, 0, 7); x.fill();
     }
     // ---------------- eyes
-    const blink = this.blinkAt(t), open = clamp(p.eyeOpen * (1 - blink), 0, 1.6);
+    const blink = this.blinkAt(t), open0 = clamp(p.eyeOpen * (1 - blink), 0, 1.6);
     const sq = clamp(p.squint + Math.max(0, p.smile) * 0.2, 0, 1);
     const ex = R * 0.34, ey = -R * 0.04 + fy;
     for (const sx of [-1, 1]) {
-      const cx = sx * ex + fx, cy = ey;
+      const cx = sx * ex + fx, cy = ey, open = open0 * (sx < 0 ? p.eyeR : p.eyeL);
       x.fillStyle = OL; x.strokeStyle = OL;
+      if (s.lashes && open >= 0.18) { x.lineWidth = 6; for (const k of [0, 1]) { x.beginPath(); x.moveTo(cx + sx * R * 0.06, cy - R * 0.07 - k * R * 0.03); x.lineTo(cx + sx * R * (0.16 + k * 0.02), cy - R * (0.13 + k * 0.05)); x.stroke(); } }
       if (open > 1.18) { // wide shocked eyes: white with small pupil
         const rr2 = R * (0.13 + (open - 1.18) * 0.12);
         x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy, rr2, 0, 7); x.fill(); x.lineWidth = 7; x.stroke();
@@ -468,8 +553,8 @@ export class Toon {
     const bt = s.browThick ?? 1;
     x.strokeStyle = s.browColor ?? OL; x.lineWidth = 11 * bt;
     for (const sx of [-1, 1]) {
-      const cx = sx * ex + fx, cy = ey - R * 0.27 - p.browUp * R * 0.1 + p.browIn * R * 0.04;
-      const ang = -sx * (p.browIn * 0.35 - p.browSad * 0.4);
+      const cx = sx * ex + fx, cy = ey - R * 0.27 - p.browUp * R * 0.1 + p.browIn * R * 0.04 - (sx > 0 ? p.brow1 * R * 0.13 : -p.brow1 * R * 0.02);
+      const ang = -sx * (p.browIn * 0.35 - p.browSad * 0.4) + (sx > 0 ? -p.brow1 * 0.25 : 0);
       x.save(); x.translate(cx, cy); x.rotate(ang); x.beginPath(); x.moveTo(-R * 0.13, 0); x.lineTo(R * 0.13, 0); x.stroke(); x.restore();
     }
     // ---------------- glasses
@@ -490,7 +575,7 @@ export class Toon {
       x.beginPath(); x.ellipse(mx, my + mo * R * 0.05, mw * (0.7 + p.smile * 0.2), R * (0.04 + mo * 0.12), 0, 0, 7); x.fill(); x.stroke();
       if (mo > 0.4) { x.fillStyle = '#e66a6a'; x.beginPath(); x.ellipse(mx, my + mo * R * 0.12, mw * 0.4, R * 0.035 * mo, 0, 0, 7); x.fill(); }
     } else {
-      x.strokeStyle = OL; x.lineWidth = 8; x.beginPath();
+      x.strokeStyle = s.lips ?? OL; x.lineWidth = s.lips ? 11 : 8; x.beginPath();
       const c = p.smile * R * 0.12; x.moveTo(mx - mw, my - c * 0.5); x.quadraticCurveTo(mx, my + c, mx + mw, my - c * 0.5); x.stroke();
     }
     // ---------------- mustache (drawn over the mouth's top)

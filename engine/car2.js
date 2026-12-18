@@ -169,7 +169,7 @@ export function sedan(color = '#c8ccd2', opts = {}) {
   }
   const mk = (geos, m) => { const grp = new THREE.Group(); for (const ge of geos) { const me = new THREE.Mesh(ge, m); me.castShadow = m !== glass; grp.add(me); } g.add(grp); return grp; };
   const gh = mk(ghMeshes[0], glass); gh.children.forEach(c => c.renderOrder = 2);
-  g.userData.glass = { material: glass }; g.userData.glassMesh = gh;
+  g.userData.glass = { material: glass }; g.userData.glassMesh = gh; g.userData.glassMat = glass; g.userData.glassOpacity = opts.interior ? 0.72 : 0.8;
   mk(ghMeshes[1], black.clone()).children.forEach(c => c.material.side = THREE.DoubleSide);
   g.userData.roof = mk(ghMeshes[2], paint);
 
