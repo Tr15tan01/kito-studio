@@ -178,7 +178,7 @@ export function car(color = '#b3121f', opts = {}) {
   }
   const grille = new THREE.Mesh(new RoundedBoxGeometry(0.06, 0.18, 0.9, 2, 0.04), black); grille.position.set(2.29, 0.52, 0); g.add(grille);
   const badge = new THREE.Mesh(new THREE.CylinderGeometry(0.06, 0.06, 0.02, 24), chrome); badge.rotation.z = Math.PI / 2; badge.position.set(2.32, 0.62, 0); g.add(badge);
-  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.12), new THREE.MeshStandardMaterial({ map: T.label(260, 60, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#1d4ed8'; x.fillRect(0, 0, 26, h); x.fillStyle = '#fff'; x.font = '700 14px sans-serif'; x.fillText('GE', 3, 38); x.fillStyle = '#111'; x.font = '800 40px Montserrat, sans-serif'; x.fillText('KI-702-TO', 36, 45); }).texture, roughness: 0.4 }));
+  const plate = new THREE.Mesh(new THREE.PlaneGeometry(0.52, 0.12), new THREE.MeshStandardMaterial({ map: T.label(260, 60, (x, w, h) => { x.fillStyle = '#fff'; x.fillRect(0, 0, w, h); x.fillStyle = '#1d4ed8'; x.fillRect(0, 0, 26, h); x.fillStyle = '#fff'; x.font = '700 14px sans-serif'; x.fillText('GE', 3, 38); x.fillStyle = '#111'; x.font = '800 40px Montserrat, sans-serif'; x.fillText(opts.plate ?? 'KI-702-TO', 36, 45); }).texture, roughness: 0.4 }));
   plate.position.set(2.33, 0.4, 0); plate.rotation.y = Math.PI / 2; g.add(plate);
   if (opts.interior) addInterior(g, W);
   return g;

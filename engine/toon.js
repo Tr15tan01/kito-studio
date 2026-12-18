@@ -50,7 +50,7 @@ export const POSES2D = {
   touchEar: { ra1: 6, ra2: -48, la1: 150, la2: -170, pocket: 1, cup: 0 },
   sitPhoneB: { sit: 1, ra1: 10, ra2: -140, la1: 12, la2: -70, phone: 1, phoneFace: 0 },
 };
-export const DEF2D = { walk: 0, nudge: 0, ra1: 8, ra2: 4, la1: 8, la2: 4, phone: 0, phoneFace: 0, papers: 0, fist: 0, sweat: 0, sparkle: 0, cup: 0, cupR: 0, palm: 0, pocket: 0, trolley: 0, cupDrain: 0, bud: 1, hidden: 0 };
+export const DEF2D = { walk: 0, nudge: 0, ra1: 8, ra2: 4, la1: 8, la2: 4, phone: 0, phoneFace: 0, papers: 0, fist: 0, sweat: 0, sparkle: 0, cup: 0, cupR: 0, palm: 0, pocket: 0, trolley: 0, cupDrain: 0, bud: 1, hidden: 0, run: 0 };
 
 export class Toon {
   constructor(spec) {
@@ -76,8 +76,8 @@ export class Toon {
   headY(sit) { return 1.5 - 0.36 * sit; }
   headWorld(out = new THREE.Vector3()) { const sit = this.p?.sit ?? 0; return out.set(this.group.position.x, this.group.position.y + this.headY(sit) * this.S, this.group.position.z); }
 
-  apply(p, t, talk = 0) {
-    this.p = p; this.t = t; this.talk = talk;
+  apply(p, t, talk = 0, speak = 0) {
+    this.p = p; this.t = t; this.talk = talk; this.speak = speak;
     this.group.position.set(p.px, p.py, p.pz); this.group.rotation.y = p.ry;
     this.blob.visible = p.sit < 0.5;
   }
@@ -89,6 +89,12 @@ export class Toon {
     const yaw = Math.atan2(cam.position.x - wp.x, cam.position.z - wp.z);
     this.pivot.rotation.y = yaw - this.group.rotation.y;
     const D = Math.hypot(cam.position.x - wp.x, cam.position.z - wp.z), nd = Math.min(p.nudge ?? 0, D * 0.6);
+    // high cameras: lean the cutout back so it faces up at the lens (aerial shots stay readable)
+    const el = Math.atan2(cam.position.y - (wp.y + 0.9 * this.S), D);
+    this.pivot.rotation.order = 'YXZ'; this.pivot.rotation.x = -clamp(el - 0.35, 0, 1.15) * 0.92;
+    // which way the character moves on screen (drives the walk/run drawing)
+    const vx = p.vx ?? 0, vz = p.vz ?? 0; this.speed = Math.hypot(vx, vz); this.wdir = 0; this.wlat = 0;
+    if (this.speed > 0.05) { const rgt = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0); const lat = (vx * rgt.x + vz * rgt.z) / this.speed; this.wdir = Math.sign(lat) || 1; const u = clamp((Math.abs(lat) - 0.4) / 0.45, 0, 1); this.wlat = u * u * (3 - 2 * u); }
     if (nd > 0) {
       const k = (D - nd) / D, w = cam.position.clone().add(wp.clone().sub(cam.position).multiplyScalar(k));
       this.group.updateMatrixWorld(true); this.pivot.position.copy(this.group.worldToLocal(w)); this.pivot.scale.setScalar(k);
@@ -142,20 +148,49 @@ export class Toon {
     x.setTransform(1, 0, 0, 1, 0, 0); x.clearRect(0, 0, TX, TX);
     x.setTransform(ax, 0, 0, ay, -X(u0) * ax, -Y(v1) * ay);
     const sit = clamp(p.sit, 0, 1), drop = 0.36 * sit;
-    const bob = Math.sin(t * 2 * Math.PI / 3.6 + this.ph[0]) * 0.004 + p.bounce * Math.abs(Math.sin(t * 9)) * 0.02 + (p.walk ?? 0) * Math.abs(Math.sin(t * 9)) * 0.018;
+    // ---- locomotion: walk / run cycle. L = how much of the motion is across the screen, dir = which way
+    const L = this.wlat ?? 0, dir = this.wdir || 1, auto = clamp(((this.speed ?? 0) - 0.15) / 1.0, 0, 1) * (1 - sit);
+    const rn = clamp(p.run ?? 0, 0, 1) * (1 - sit), wk = Math.max(clamp(p.walk ?? 0, 0, 1), auto) * (1 - rn) * (1 - sit), mv = Math.max(wk, rn);
+    const ph = 2 * Math.PI * (0.95 + rn * 0.75) * t + this.ph[0];
+    const idle = (1 - mv) * (1 - sit), sway = idle * 0.006 * Math.sin(t * 0.9 + this.ph[1]) + (1 - L) * mv * 0.012 * Math.sin(ph);
+    const bob = Math.sin(t * 2 * Math.PI / 3.6 + this.ph[0]) * 0.004 + p.bounce * Math.abs(Math.sin(t * 9)) * 0.02 + wk * 0.009 * Math.cos(2 * ph) + rn * 0.03 * (Math.abs(Math.cos(ph)) - 0.5);
+    const lean = dir * L * (wk * 0.035 + rn * 0.17) + (1 - L) * rn * 0.0;
+    this.loco = { L, dir, wk, rn, mv, ph, sway };
     const shY = 1.27 - drop + bob, hipY = 0.86 - drop + bob;
     x.lineCap = 'round'; x.lineJoin = 'round';
-    // ---------------- legs
-    x.strokeStyle = OL; x.lineWidth = 17;
+    // ---------------- legs: trousers (or stockings under a skirt) with knees, and proper shoes
+    const legCol = s.skirt ? (s.legs ?? '#5d4c4a') : (s.pants ?? '#323846'), lwT = (s.skirt ? 0.05 : 0.074) * PPM, lwS = (s.skirt ? 0.044 : 0.064) * PPM;
+    const seg = (A, B, w, c) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(X(A[0]), Y(A[1])); x.lineTo(X(B[0]), Y(B[1])); x.stroke(); };
+    const legs = [];
     for (const sx of [-1, 1]) {
-      const hx = sx * 0.085, lift = (p.walk ?? 0) * Math.max(0, Math.sin(t * 9 + (sx > 0 ? 0 : Math.PI))) * 0.09;
-      x.beginPath(); x.moveTo(X(hx), Y(hipY + 0.02));
-      if (sit > 0.5) { x.lineTo(X(sx * 0.15), Y(hipY - 0.1)); x.lineTo(X(sx * 0.17), Y(0.06)); }
-      else { x.lineTo(X(sx * 0.1), Y(hipY * 0.5 + lift * 0.6)); x.lineTo(X(sx * 0.11), Y(0.05 + lift)); }
-      x.stroke();
-      const fx = sit > 0.5 ? sx * 0.17 : sx * 0.11;
-      x.fillStyle = s.shoeColor ?? '#3b2618'; x.beginPath(); x.ellipse(X(fx + sx * 0.035), Y(0.035 + (sit > 0.5 ? 0 : lift)), 0.065 * PPM, 0.033 * PPM, 0, 0, 7); x.fill(); x.lineWidth = 9; x.stroke(); x.lineWidth = 17;
+      const pi = ph + (sx > 0 ? 0 : Math.PI), Hp = [sx * 0.088 + sway, hipY + 0.02];
+      let K, A, gS = 0;
+      if (sit > 0.5) { K = [sx * 0.15, hipY - 0.1]; A = [sx * 0.17, 0.08]; }
+      else {
+        const len = hipY - 0.075, lt = len * 0.52, ls = len * 0.48;
+        const th = L * dir * (wk * 0.36 + rn * 0.72) * Math.sin(pi);
+        const swing = Math.max(0, Math.cos(pi + 0.35));
+        let kf = (wk * 0.6 + rn * 1.5) * Math.pow(swing, 1.3) + mv * 0.08 + (sx > 0 ? idle * 0.1 * (0.5 + 0.5 * Math.sin(t * 0.9 + this.ph[1])) : 0);
+        const lift = (1 - L) * (wk * 0.06 + rn * 0.15) * swing;
+        gS = th - dir * kf * Math.max(L, 0.25);
+        K = [Hp[0] + Math.sin(th) * lt + sx * lift * 0.25, Hp[1] - Math.cos(th) * lt + lift * 0.45];
+        A = [K[0] + Math.sin(gS) * ls, K[1] - Math.cos(gS) * ls + lift * 0.55];
+        const ground = 0.075 + lift; if (A[1] < ground) { const d = ground - A[1]; A[1] += d; K[1] += d * 0.5; }
+      }
+      legs.push({ sx, Hp, K, A, gS });
     }
+    for (const g of legs) { seg(g.Hp, g.K, lwT + 14, OL); seg(g.K, g.A, lwS + 14, OL); }
+    for (const g of legs) { seg(g.Hp, g.K, lwT, legCol); seg(g.K, g.A, lwS, legCol); if (!s.skirt) { x.strokeStyle = 'rgba(0,0,0,.18)'; x.lineWidth = 5; x.beginPath(); x.moveTo(X(g.K[0] - 0.025), Y(g.K[1] + 0.02)); x.lineTo(X(g.K[0] + 0.02), Y(g.K[1] - 0.01)); x.stroke(); } }
+    for (const g of legs) { // shoes: side view when walking across the screen, front view otherwise
+      const side = sit < 0.5 && L > 0.35 && mv > 0.05, shoe = s.shoeColor ?? '#3b2618';
+      x.save(); x.translate(X(g.A[0]), Y(g.A[1] - 0.035));
+      if (side) { x.scale(dir, 1); x.rotate(clamp(-g.gS * dir * 0.6, -0.5, 0.5)); x.beginPath(); x.moveTo(-0.05 * PPM, 0.035 * PPM); x.lineTo(0.13 * PPM, 0.035 * PPM); x.quadraticCurveTo(0.15 * PPM, -0.01 * PPM, 0.08 * PPM, -0.03 * PPM); x.lineTo(0.0, -0.05 * PPM); x.quadraticCurveTo(-0.06 * PPM, -0.045 * PPM, -0.05 * PPM, 0.035 * PPM); x.closePath(); }
+      else { x.beginPath(); x.ellipse(g.sx * 0.012 * PPM, 0, 0.068 * PPM, 0.042 * PPM, 0, 0, 7); }
+      x.fillStyle = shoe; x.fill(); x.save(); x.clip(); x.fillStyle = s.sole ?? (shoe === '#f2f0ea' ? '#c9c6bd' : 'rgba(255,255,255,.28)'); x.fillRect(-0.2 * PPM, 0.018 * PPM, 0.4 * PPM, 0.04 * PPM); x.restore();
+      x.strokeStyle = OL; x.lineWidth = 8; x.stroke(); x.restore();
+    }
+    // the upper body leans into the motion
+    x.save(); x.translate(X(sway), Y(hipY)); x.rotate(lean); x.translate(-X(0), -Y(hipY));
     // ---------------- torso
     const kind = s.top ?? 'jacket';
     const top = kind === 'suit' ? (s.suitColor ?? '#26324a') : kind === 'shirt' ? (s.shirtColor ?? '#a9cdf0') : kind === 'hoodie' ? (s.hoodColor ?? s.jacketColor ?? '#8fae86') : (s.jacketColor ?? '#ffc61a');
@@ -227,22 +262,33 @@ export class Toon {
     }
     if (s.chain) { x.strokeStyle = '#d9dde3'; x.lineWidth = 6; x.setLineDash([7, 5]); x.beginPath(); x.moveTo(X(-0.09), Y(shY + 0.005)); x.quadraticCurveTo(X(0), Y(shY - 0.16), X(0.09), Y(shY + 0.005)); x.stroke(); x.setLineDash([]); }
     // ---------------- arms
-    const sleeve = top;
+    const sleeve = top, idle_ = idle;
     const hands = {};
+    const lo = this.loco, spk = this.speak ?? 0;
     for (const [side, sx] of [['r', -1], ['l', 1]]) {
       let a1 = p[side + 'a1'], a2 = p[side + 'a2'];
       if (p.fidget > 0) a2 += Math.sin(t * 7 + sx) * 6 * p.fidget;
       if (side === 'r' && p.scribble > 0) a2 += Math.sin(t * 24) * 8 * p.scribble;
       if (p.fist > 0) { a1 += Math.sin(t * 10) * 6 * p.fist; a2 += Math.sin(t * 10) * 8 * p.fist; }
-      const dir = a => [sx * Math.sin(rad(a)), -Math.cos(rad(a))];
-      const S = [sx * 0.19, shY - 0.05]; const d1 = dir(a1), d2 = dir(a2);
+      const holding = p.pocket > 0.5 || (side === 'l' && (p.cup > 0.5 || p.trolley > 0.5)) || (side === 'r' && (p.cupR > 0.5 || p.phone > 0.5 || p.palm > 0.5));
+      const free = holding ? 0 : clamp(1 - Math.max(0, Math.abs(a1 - 8) - 22) / 25, 0, 1) * (a2 > -60 ? 1 : 0);
+      const pa = lo.ph + (sx > 0 ? Math.PI : 0); // arms swing against the legs
+      if (lo.wk > 0 && free > 0) { const sw = lo.dir * lo.L * 17 * Math.sin(pa) * lo.wk * free; a1 += sx * sw; a2 += sx * sw * 1.25 + (1 - lo.L) * lo.wk * 4 * Math.sin(pa) * free; }
+      if (lo.rn > 0) { // pumping arms, elbows bent
+        const G1 = lo.dir * 48 * Math.sin(pa), G2 = G1 + lo.dir * 95;
+        const r1 = sx * G1 * lo.L + (1 - lo.L) * (20 + 12 * Math.sin(pa)), r2 = sx * G2 * lo.L + (1 - lo.L) * (-100 + 30 * Math.sin(pa));
+        const k = lo.rn * (side === 'l' && p.trolley > 0.5 ? 0.45 : 1); a1 += (r1 - a1) * k; a2 += (r2 - a2) * k;
+      }
+      if (spk > 0 && free > 0 && side === 'r') a2 -= spk * free * (26 + 16 * Math.sin(t * 3.1 + this.ph[2]));   // talks with the hand a little
+      if (idle_ > 0 && free > 0) a1 += idle_ * 2.5 * Math.sin(t * 1.3 + sx);
+      const dirv = a => [sx * Math.sin(rad(a)), -Math.cos(rad(a))];
+      const S = [sx * 0.19, shY - 0.05]; const d1 = dirv(a1), d2 = dirv(a2);
       const E = [S[0] + d1[0] * 0.26, S[1] + d1[1] * 0.26], Hd = [E[0] + d2[0] * 0.24, E[1] + d2[1] * 0.24];
-      // reference style: thin stick limbs + a short sleeve stub in the top's color
-      x.beginPath(); x.moveTo(X(S[0]), Y(S[1])); x.lineTo(X(E[0]), Y(E[1])); x.lineTo(X(Hd[0]), Y(Hd[1]));
-      x.strokeStyle = OL; x.lineWidth = 17; x.stroke();
-      const Sl = [S[0] + d1[0] * 0.11, S[1] + d1[1] * 0.11];
-      x.beginPath(); x.moveTo(X(S[0]), Y(S[1])); x.lineTo(X(Sl[0]), Y(Sl[1])); x.strokeStyle = OL; x.lineWidth = 52; x.stroke(); x.strokeStyle = sleeve; x.lineWidth = 38; x.stroke();
-      hands[side] = { x: X(Hd[0] + d2[0] * 0.035), y: Y(Hd[1] + d2[1] * 0.035), a: Math.atan2(-d2[1], d2[0]) };
+      // full sleeves with a cuff, outlined
+      const ln = (A, B, w, c) => { x.strokeStyle = c; x.lineWidth = w; x.beginPath(); x.moveTo(X(A[0]), Y(A[1])); x.lineTo(X(B[0]), Y(B[1])); x.stroke(); };
+      ln(S, E, 0.062 * PPM + 13, OL); ln(E, Hd, 0.054 * PPM + 13, OL); ln(S, E, 0.062 * PPM, sleeve); ln(E, Hd, 0.054 * PPM, sleeve);
+      x.strokeStyle = 'rgba(0,0,0,.14)'; x.lineWidth = 0.054 * PPM; x.lineCap = 'butt'; const C0 = [Hd[0] - d2[0] * 0.035, Hd[1] - d2[1] * 0.035]; x.beginPath(); x.moveTo(X(C0[0]), Y(C0[1])); x.lineTo(X(Hd[0]), Y(Hd[1])); x.stroke(); x.lineCap = 'round';
+      hands[side] = { x: X(Hd[0] + d2[0] * 0.04), y: Y(Hd[1] + d2[1] * 0.04), a: Math.atan2(-d2[1], d2[0]) };
     }
     // ---------------- head
     const R = 0.2 * PPM;
@@ -295,7 +341,8 @@ export class Toon {
         x.beginPath(); x.ellipse(0, -2, 26, 24, 0, 0, 7); x.fill(); x.stroke();
         x.restore(); continue;
       }
-      x.beginPath(); x.arc(h.x, h.y, p.fist > 0.5 ? 23 : 18, 0, 7); x.fill(); x.stroke();
+      x.beginPath(); x.arc(h.x, h.y, p.fist > 0.5 ? 25 : 22, 0, 7); x.fill(); x.stroke();
+      if (p.fist < 0.5) { x.beginPath(); x.ellipse(h.x + Math.cos(h.a + (side === 'r' ? -1.6 : 1.6)) * 16, h.y - Math.sin(h.a + (side === 'r' ? -1.6 : 1.6)) * 16, 8, 12, -h.a, 0, 7); x.fill(); x.stroke(); }
     }
     if (p.papers > 0.5) {
       const mx = (hands.r.x + hands.l.x) / 2, my = (hands.r.y + hands.l.y) / 2;
@@ -304,6 +351,7 @@ export class Toon {
       x.fillStyle = '#c8102e'; x.fillRect(-70, -100, 90, 14); x.fillStyle = '#bbb'; for (let i = 0; i < 4; i++) x.fillRect(-70, -70 + i * 22, 130 - i * 15, 8);
       x.restore();
     }
+    x.restore(); // lean
   }
 
   drawHead(x, R, p, lx, ly) {

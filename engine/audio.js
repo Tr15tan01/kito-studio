@@ -315,7 +315,7 @@ export function scheduleAll(ctx, ep, voices, from = 0, at = ctx.currentTime + 0.
   const rev = ctx.createConvolver(); rev.buffer = impulse(ctx); const rg = ctx.createGain(); rg.gain.value = 0.22; rev.connect(rg).connect(master);
   const music = ctx.createGain(); music.gain.value = 0.0001; music.connect(master); music.connect(rev);
   const sfx = ctx.createGain(); sfx.gain.value = 0.9; sfx.connect(master); const sfxRev = ctx.createGain(); sfxRev.gain.value = 0.25; sfx.connect(sfxRev).connect(rev);
-  const voice = ctx.createGain(); voice.gain.value = 1.0; voice.connect(master); const vr = ctx.createGain(); vr.gain.value = 0.12; voice.connect(vr).connect(rev);
+  const voice = ctx.createGain(); voice.gain.value = 1.0; voice.connect(master); 
   const S = t => at + (t - from);
   const dur = ep.duration;
   // music segments + ducking
@@ -351,7 +351,11 @@ export function scheduleAll(ctx, ep, voices, from = 0, at = ctx.currentTime + 0.
     const src = ctx.createBufferSource(); src.buffer = v.buffer;
     let node = src;
     if (L.phone) { const hp = ctx.createBiquadFilter(), lp = ctx.createBiquadFilter(), sh2 = ctx.createWaveShaper(); hp.type = 'highpass'; hp.frequency.value = 380; lp.type = 'lowpass'; lp.frequency.value = 3200; const c = new Float32Array(256); for (let i = 0; i < 256; i++) { const x = i / 128 - 1; c[i] = Math.tanh(x * 2.2) * 0.8; } sh2.curve = c; node.connect(hp); hp.connect(lp); lp.connect(sh2); node = sh2; }
+    // warmer, less "digital" TTS: soft low shelf, tamed highs; on-screen characters get a touch of the street's air
+    const ls = ctx.createBiquadFilter(), hs = ctx.createBiquadFilter(); ls.type = 'lowshelf'; ls.frequency.value = 170; ls.gain.value = 2; hs.type = 'highshelf'; hs.frequency.value = 6500; hs.gain.value = -2.5;
+    node.connect(ls).connect(hs); node = hs;
     const g = ctx.createGain(); g.gain.value = L.gain ?? 1; node.connect(g).connect(voice);
+    if (!L.phone) { const sg = ctx.createGain(); sg.gain.value = L.wet ?? (L.who === (ep.narrator ?? 'narr') ? 0.05 : 0.17); g.connect(sg).connect(rev); }
     const off = Math.max(0, from - L.t); src.start(S(Math.max(L.t, from)), off);
   }
   return { master: mg };

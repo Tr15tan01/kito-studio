@@ -185,6 +185,11 @@ export class Episode {
     return 0;
   }
 
+  speakK(who, t) { // smooth 0..1 "is talking" window
+    for (const L of this.ep.lines) { if (L.who !== who) continue; const d = this.voices[L.id]?.buffer?.duration ?? 1.4; if (t >= L.t - 0.3 && t < L.t + d + 0.3) return clamp((t - L.t + 0.3) / 0.4, 0, 1) * clamp((L.t + d + 0.3 - t) / 0.4, 0, 1); }
+    return 0;
+  }
+
   propsAt(t) {
     // replay prop events up to t (deterministic)
     const st = { attach: { kitoPhone: 'none', bossPhone: 'none' }, screen: { kitoPhone: 'home', bossPhone: 'call' }, sign: 0, flash: 0, freshener: 0, door: 0 };
@@ -225,10 +230,14 @@ export class Episode {
       let la; for (const k of tr) { if (k.t > t) break; if (k.vals.lookW !== undefined) la = k.lookAt; }
       if (la === 'cam') { this.placeCamera(shot, lt); const c = this.camera.position; v.lookX = c.x; v.lookY = c.y; v.lookZ = c.z; }
       else if (la && this.actors[la]) { const p = this.actors[la].headWorld(new THREE.Vector3()); v.lookX = p.x; v.lookY = p.y; v.lookZ = p.z; }
-      A.apply(v, t, this.talkAmp(name, t));
+      if (A.isToon) { // velocity inside the shot, for the walk cycle
+        const t1 = Math.max(shot.t, t - 0.05), t2 = Math.min(shot.t + shot.dur - 1e-3, t + 0.05);
+        if (t2 - t1 > 0.02) { const a = evalTrack(tr, t1), b = evalTrack(tr, t2); v.vx = (b.px - a.px) / (t2 - t1); v.vz = (b.pz - a.pz) / (t2 - t1); if (Math.hypot(v.vx, v.vz) > 12) v.vx = v.vz = 0; } else v.vx = v.vz = 0;
+      }
+      A.apply(v, t, this.talkAmp(name, t), this.speakK(name, t));
     }
     // car interior mode
-    const carObj = set.userData.car; if (carObj) SETS.setInterior(carObj, !!shot.interior);
+    const carObj = set.userData.car; if (carObj) { SETS.setInterior(carObj, !!shot.interior); if (shot.carGlass !== undefined) carObj.userData.glass.material.opacity = shot.carGlass; }
     if (carObj?.userData.freshener) carObj.userData.freshener.rotation.z = Math.sin(t * 1.7) * 0.08;
     // props
     const ps = this.propsAt(t);
@@ -302,7 +311,13 @@ export class Episode {
   drawOverlay(t, ps) {
     // dialogue captions: English (word highlight) + Georgian underneath
     let line = null;
-    for (const L of this.ep.lines) { const d = this.voices[L.id]?.buffer?.duration ?? L.dur ?? 1.5; if (t >= L.t - 0.05 && t < L.t + d + 0.35) line = { ...L, d }; }
+    // a short line stays up long enough to read its Georgian sentence (until the next line starts)
+    const Ls = this.ep.lines;
+    for (let i = 0; i < Ls.length; i++) {
+      const L = Ls[i], d = this.voices[L.id]?.buffer?.duration ?? L.dur ?? 1.5, next = Ls[i + 1]?.t ?? Infinity;
+      const read = Math.max(d + 0.35, Math.min(next - L.t - 0.06, 1.3 + (L.ka?.length ?? 0) * 0.045, d + 2.2));
+      if (t >= L.t - 0.05 && t < L.t + read) line = { ...L, d };
+    }
     if (line && line.en && this.ep.captions === 'chunks') this.drawChunks(t, line);
     else if (line && line.en) {
       const key = line.id;

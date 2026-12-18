@@ -75,6 +75,7 @@ export const EXPR = {
   sweet: { smile: 0.85, browUp: 0.35, browIn: 0, browSad: 0.1, eyeOpen: 0.0, squint: 0, jaw: 0, mustDroop: 0 },
   sweetOpen: { smile: 0.75, browUp: 0.35, browIn: 0, browSad: 0.15, eyeOpen: 0.8, squint: 0.2, jaw: 0, mustDroop: 0 },
   stunned: { smile: 0, browUp: 0.9, browIn: 0, browSad: 0.1, eyeOpen: 1.38, squint: 0, jaw: 0.35, mustDroop: 0 },
+  determined: { smile: 0.35, browUp: 0, browIn: 0.8, browSad: 0, eyeOpen: 0.85, squint: 0.35, jaw: 0, mustDroop: 0 },
   amazed: { smile: 0.45, browUp: 0.9, browIn: 0, browSad: 0, eyeOpen: 1.3, squint: 0, jaw: 0.3, mustDroop: 0 },
   soft: { smile: 0.55, browUp: 0.3, browIn: 0, browSad: 0.25, eyeOpen: 0.75, squint: 0.2, jaw: 0, mustDroop: 0 },
 };

@@ -1,3 +1,5 @@
+> **Final version (as rendered):** the taxi driver Nika is a stranger, not Nata's son. An aerial shot shows how slowly Nata crosses, and the camera dives into the taxi ("Come on, lady..."). After Alto stops the taxi, Nata says "Thank you, sweetie! Gotta run!" and sprints away: she could run all along. Driver: "She can run?!" The lines in `episode.js` are the source of truth; the draft below is kept for reference.
+
 # English After Dark — Ep. 1 "Main Character" · script for review
 
 Runtime about 62 s · 9:16 · about 40 shots · night city, neon, wet asphalt

@@ -4,7 +4,7 @@
 //
 // Shots drive it with a `city` key:  city: { sig, count, near, far, taxi, smoke, tw, crowd, flash, brake }
 //   sig   'ped' (walk), 'pedEnd' (walk + countdown from `count`), 'car' (cars green)
-//   near/far   'flow' | 'queue'   traffic in the lanes going +x (near the south sidewalk) / -x
+//   near/far   'flow' | 'queue' | 'none'; hideLanes: [z, ...] empties single lanes (5.25, 1.75, -1.75, -5.25)   traffic in the lanes going +x (near the south sidewalk) / -x
 //   taxi  false | x | [x0, x1, dur, ease]     the taxi's centre on its lane (z = 1.75)
 //   smoke { at, freeze }   tyre smoke that starts `at` s into the shot (freeze = fixed age)
 //   tw    world time for the traffic (freeze a moment: tw: 12)
@@ -12,6 +12,7 @@ import * as THREE from 'three';
 import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js';
 import * as T from './textures.js';
 import { car } from './sets.js';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Toon, POSES2D } from './toon.js';
 import { DEFAULTS, EXPR } from './character.js';
 
@@ -138,24 +139,16 @@ function bench() {
   return g;
 }
 
-// light-weight traffic car (the taxi uses the detailed model from sets.js)
-const carGeo = (() => {
-  const s = new THREE.Shape(); s.moveTo(-2.2, 0.32); s.lineTo(2.15, 0.32); s.quadraticCurveTo(2.3, 0.5, 2.22, 0.78); s.lineTo(1.4, 0.95); s.lineTo(-1.9, 1.0); s.quadraticCurveTo(-2.3, 0.95, -2.25, 0.6); s.closePath();
-  const body = new THREE.ExtrudeGeometry(s, { depth: 1.6, bevelEnabled: true, bevelThickness: 0.1, bevelSize: 0.08, bevelSegments: 3 }); body.translate(0, 0, -0.8);
-  const gs = new THREE.Shape(); gs.moveTo(1.15, 0.95); gs.quadraticCurveTo(0.5, 1.5, 0.0, 1.55); gs.lineTo(-1.0, 1.55); gs.quadraticCurveTo(-1.7, 1.45, -1.9, 1.0); gs.closePath();
-  const cab = new THREE.ExtrudeGeometry(gs, { depth: 1.4, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 2 }); cab.translate(0, 0, -0.7);
-  const wheel = new THREE.CylinderGeometry(0.36, 0.36, 0.26, 18); wheel.rotateX(Math.PI / 2);
-  return { body, cab, wheel };
-})();
-const glassM = std({ color: '#0d1420', roughness: 0.1, metalness: 0.3, envMapIntensity: 1.5 }), tireM = std({ color: '#121214', roughness: 0.9 });
-const headM = basic({ color: '#fff6dc' }), tailM = basic({ color: '#ff2a2a' });
+// traffic uses the same detailed car as the taxi, flattened into one mesh per material (few draw calls)
 function trafficCar(color, seed = 1) {
-  const g = new THREE.Group(), paint = std({ color, metalness: 0.4, roughness: 0.32, envMapIntensity: 1.2 });
-  const b = new THREE.Mesh(carGeo.body, paint); b.castShadow = true; g.add(b);
-  g.add(new THREE.Mesh(carGeo.cab, glassM));
-  for (const x of [1.35, -1.35]) for (const z of [-0.9, 0.9]) { const w = new THREE.Mesh(carGeo.wheel, tireM); w.position.set(x, 0.36, z); g.add(w); }
-  for (const z of [-0.6, 0.6]) { const h = box(0.06, 0.1, 0.36, headM); h.position.set(2.27, 0.72, z); g.add(h); const tl = box(0.06, 0.1, 0.4, tailM); tl.position.set(-2.32, 0.82, z); g.add(tl); }
-  addCarGlow(g, 2.3, 0.72, -2.36, 0.82);
+  const rr = T.rng(seed * 7 + 3), L = 'ABCDEFGHIKLMNORSTV', ch = () => L[Math.floor(rr() * L.length)];
+  const src = car(color, { lightsOn: true, plate: `${ch()}${ch()}-${100 + Math.floor(rr() * 899)}-${ch()}${ch()}` });
+  src.updateMatrixWorld(true); const byMat = new Map();
+  src.traverse(o => { if (!o.isMesh) return; let gm = o.geometry.clone().applyMatrix4(o.matrixWorld); if (gm.index) gm = gm.toNonIndexed(); for (const k of Object.keys(gm.attributes)) if (!['position', 'normal', 'uv'].includes(k)) gm.deleteAttribute(k); if (!gm.attributes.uv) gm.setAttribute('uv', new THREE.Float32BufferAttribute(new Float32Array(gm.attributes.position.count * 2), 2)); const k = o.material.uuid; if (!byMat.has(k)) byMat.set(k, { m: o.material, gs: [], ro: o.renderOrder, sh: o.castShadow }); byMat.get(k).gs.push(gm); });
+  const g = new THREE.Group();
+  for (const { m, gs, ro, sh } of byMat.values()) { const mesh = new THREE.Mesh(mergeGeometries(gs), m); mesh.renderOrder = ro; mesh.castShadow = sh; g.add(mesh); }
+  const v = rr(); g.scale.set(0.94 + rr() * 0.1, v < 0.3 ? 1.12 : 1.0, 1.0);   // a few taller SUVs
+  addCarGlow(g, 2.3, 0.74, -2.36, 0.85, 0.58);
   return g;
 }
 const headGlowT = glowTex('rgba(255,245,220,1)'), tailGlowT = glowTex('rgba(255,40,40,1)');
@@ -353,7 +346,7 @@ export function buildTbilisi(ep) {
   const colors = ['#d9dde3', '#1d1f24', '#7d8796', '#2a4f8c', '#8c2a2a', '#c9c9c9', '#3d5c4a', '#e8e1d0', '#5a3f6e', '#1f6f8a'];
   const lanes = [{ z: 5.25, dir: 1, v: 9.5, n: 6, key: 'near' }, { z: 1.75, dir: 1, v: 8.2, n: 6, key: 'near', taxiLane: true }, { z: -1.75, dir: -1, v: 9, n: 6, key: 'far' }, { z: -5.25, dir: -1, v: 10.5, n: 6, key: 'far' }];
   let ci = 0;
-  for (const L of lanes) { L.cars = []; for (let k = 0; k < L.n; k++) { const c = trafficCar(colors[ci++ % colors.length]); c.rotation.y = L.dir > 0 ? 0 : Math.PI; c.position.set(0, 0, L.z); S.add(c); L.cars.push({ obj: c, off: k * 34 + r() * 12 }); } }
+  for (const L of lanes) { L.cars = []; for (let k = 0; k < L.n; k++) { const c = trafficCar(colors[ci % colors.length], ++ci); c.rotation.y = L.dir > 0 ? 0 : Math.PI; c.position.set(0, 0, L.z); S.add(c); L.cars.push({ obj: c, off: k * 34 + r() * 12 }); } }
 
   // ---------------- the taxi (detailed model with an interior)
   const taxi = car('#f6c400', { interior: true, lightsOn: true });
@@ -433,6 +426,7 @@ export function buildTbilisi(ep) {
         const o = cc.obj;
         if (mode === 'flow') { const span = 240; let x = ((cc.off + L.dir * L.v * tw) % span + span) % span - 120; o.position.x = x; o.visible = !(L.taxiLane && c.taxi !== false && Math.abs(x - taxi.position.x) < 6); }
         else { const kk = k + (L.taxiLane && c.taxi !== false ? 1 : 0); o.position.x = L.dir > 0 ? -2.9 - 2.45 - kk * 5.9 : 2.9 + 2.45 + kk * 5.9; o.visible = true; }
+        if ((c.hideLanes ?? []).includes(L.z) || mode === 'none') o.visible = false;
         o.userData.beam.visible = c.beams !== false;
       });
     }

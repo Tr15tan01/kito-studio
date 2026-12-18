@@ -27,6 +27,8 @@ Vertical 9:16 comedy shorts (about 50–60 s) for Georgian learners of English, 
 
 ## Series 2 — English After Dark (`episodes/after-dark/`)
 - Slang for 18–25. Night Tbilisi set `tbilisi` (`engine/city.js`): avenue, zebra crossing, signals, taxi (`ride: 'car'` to seat a toon), smoke, filming crowd; per-shot `city: {...}` keys are documented at the top of the set builder.
-- Cast: alto (hood, lime captions), gio (films everything), nika (taxi driver), nata (his mum), narrator `night` (`narrator: 'night'`).
+- Cast: alto (hood, lime captions), gio (films everything), nika (a stranger, taxi driver), nata (slow grandma who can run), narrator `night` (`narrator: 'night'`).
+- Voices: use the high-grade Kokoro voices (af_heart, bf_emma, am_michael/am_fenrir/am_puck, bm_george/bm_fable) or blends `'a:0.6,b:0.4'`; low grades sound robotic. Force a pronunciation with a 5th lines.json column of phonemes (e.g. "Nah." → `nˈaː.`).
+- Toons: trousers/sleeves, walk/run cycle from real velocity (`walk`, `run: 1`), billboards tilt toward high (aerial) cameras. Short captions are held until readable.
 - Extra cards (`engine/ui.js`): `title` (neon), `slang`, `phone` (`mode: 'feed'` views counter + comments, `mode: 'chat'`). Music: `lofi` / `lofiLow` theme, `hero` for the standoff.
 - Template: `episodes/after-dark/main-character/`. Quick checks: `node tools/stills.js <series/ep> <outdir> shots 0.4`.
