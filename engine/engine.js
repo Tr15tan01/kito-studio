@@ -142,11 +142,11 @@ export class Episode {
 
   initOverlay() {
     const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = `
-      <div class="card top"></div><div class="card mid"></div><div class="card fin"><div class="fen"></div><div class="fka"></div><div class="brand">KITO</div></div>
+      <div class="card top"></div><div class="card mid"></div><div class="card fin"><div class="fen"></div><div class="fka"></div><div class="brand">KITO</div></div><div class="card phr"></div>
       <div class="cap"><div class="en"></div><div class="ka"></div></div><div class="flash"></div>`;
     this.root.appendChild(o); this.ov = o;
     this.capEn = o.querySelector('.en'); this.capKa = o.querySelector('.ka'); this.cap = o.querySelector('.cap');
-    this.cardTop = o.querySelector('.card.top'); this.cardMid = o.querySelector('.card.mid'); this.cardFin = o.querySelector('.card.fin'); this.flash = o.querySelector('.flash');
+    this.cardTop = o.querySelector('.card.top'); this.cardMid = o.querySelector('.card.mid'); this.cardFin = o.querySelector('.card.fin'); this.flash = o.querySelector('.flash'); this.cardPhr = o.querySelector('.card.phr');
   }
 
   async loadVoices(base, onProgress) {
@@ -244,9 +244,9 @@ export class Episode {
     this.grade.uniforms.lift.value = this.ep.look?.lift ?? 0.02;
     const dof = this.ep.look?.noDof ? 0 : (shot.dof ?? 0); this.bokeh.enabled = dof > 0;
     if (dof > 0) { this.bokeh.uniforms.focus.value = this.camera.position.distanceTo(this.lookPoint); this.bokeh.uniforms.aperture.value = dof * 0.001; this.bokeh.uniforms.maxblur.value = 0.012; }
-    const fin = this.cardAt(t, 'final');
+    const fin = this.cardAt(t, 'final'), phrC = this.cardAt(t, 'phrases');
     this.grade.uniforms.time.value = t; this.grade.uniforms.warm.value = shot.warm ?? (shot.set === 'street' ? 0.6 : shot.set === 'office' ? 0.25 : 0);
-    this.grade.uniforms.fade.value = fin ? clamp((t - fin.t) / 0.6, 0, 0.62) : 0;
+    this.grade.uniforms.fade.value = phrC ? 0.93 : fin ? clamp((t - fin.t) / 0.6, 0, 0.62) : 0;
     this.grade.uniforms.sat.value = shot.sat ?? this.ep.look?.sat ?? 1.08;
     this.grade.uniforms.vig.value = this.ep.look?.vig ?? 0.35; this.grade.uniforms.grain.value = this.ep.look?.grain ?? 0.035;
     if (this.ep.look?.warm !== undefined && shot.warm === undefined) this.grade.uniforms.warm.value = this.ep.look.warm[shot.set] ?? 0;
@@ -304,6 +304,18 @@ export class Episode {
       if (el.dataset.k !== key) { el.dataset.k = key; if (el === this.cardFin) { el.querySelector('.fen').textContent = c.en; el.querySelector('.fka').textContent = c.ka; } else el.innerHTML = `<div class="cen">${c.en.split(' ').map(w => `<span>${w}</span>`).join(' ')}</div><div class="cka">${c.ka}</div>`; }
       const a = clamp((t - c.t) / 0.25, 0, 1) * clamp((c.t + c.dur - t) / 0.2, 0, 1); el.style.opacity = a; el.style.transform = `scale(${0.94 + 0.06 * ease(clamp((t - c.t) / 0.3, 0, 1), 'out')})`;
     };
+    // end card: the episode's useful phrases, English + Georgian, revealed one by one
+    const phr = this.cardAt(t, 'phrases');
+    if (!phr) { this.cardPhr.style.opacity = 0; this.cardPhr.dataset.k = ''; }
+    else {
+      if (this.cardPhr.dataset.k !== 'p' + phr.t) {
+        this.cardPhr.dataset.k = 'p' + phr.t; const esc = v => v.replace(/</g, '&lt;');
+        this.cardPhr.innerHTML = `<div class="ph">${esc(phr.en)}<small>${esc(phr.ka)}</small></div>` + phr.items.map(([en, ka]) => `<div class="pi"><div class="pe">${esc(en)}</div><div class="pk">${esc(ka)}</div></div>`).join('');
+        this.phrItems = [...this.cardPhr.querySelectorAll('.pi')];
+      }
+      this.cardPhr.style.opacity = clamp((t - phr.t) / 0.3, 0, 1) * clamp((phr.t + phr.dur - t) / 0.3, 0, 1);
+      this.phrItems.forEach((el, i) => { const a = ease(clamp((t - phr.t - 0.3 - i * 0.22) / 0.3, 0, 1), 'out'); el.style.opacity = a; el.style.transform = `translateY(${(1 - a) * 24}px)`; });
+    }
     setCard(this.cardTop, top, 'top' + top?.t); setCard(this.cardMid, mid, 'mid' + mid?.t); setCard(this.cardFin, fin, 'fin' + fin?.t);
     this.flash.style.opacity = ps.flash;
   }
