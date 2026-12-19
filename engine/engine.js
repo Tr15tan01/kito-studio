@@ -77,11 +77,14 @@ export function compile(ep) {
 }
 
 const GRADE = {
-  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, vig: { value: 0.35 }, grain: { value: 0.035 }, warm: { value: 0.0 }, fade: { value: 0 }, lift: { value: 0.02 }, sat: { value: 1.08 }, mono: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) }, tintK: { value: 0 }, contrast: { value: 1 } },
+  uniforms: { tDiffuse: { value: null }, time: { value: 0 }, vig: { value: 0.35 }, grain: { value: 0.035 }, warm: { value: 0.0 }, fade: { value: 0 }, lift: { value: 0.02 }, sat: { value: 1.08 }, mono: { value: 0 }, tint: { value: new THREE.Vector3(1, 1, 1) }, tintK: { value: 0 }, contrast: { value: 1 }, wave: { value: 0 } },
   vertexShader: 'varying vec2 vUv; void main(){ vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }',
-  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, vig, grain, warm, fade, lift, sat, mono, tintK, contrast; uniform vec3 tint; varying vec2 vUv;
+  fragmentShader: `uniform sampler2D tDiffuse; uniform float time, vig, grain, warm, fade, lift, sat, mono, tintK, contrast, wave; uniform vec3 tint; varying vec2 vUv;
   float h(vec2 p){ return fract(sin(dot(p, vec2(12.9898,78.233))+time*37.0)*43758.5453); }
-  void main(){ vec4 c=texture2D(tDiffuse,vUv); vec3 col=c.rgb;
+  void main(){ vec2 uv=vUv;
+    if (wave>0.0) { float r=length((uv-0.5)*vec2(0.5625,1.0)); uv+=vec2(sin(uv.y*34.0+time*9.0), cos(uv.x*22.0+time*7.0))*0.011*wave + (uv-0.5)*sin(r*60.0-time*14.0)*0.012*wave; }
+    vec4 c=texture2D(tDiffuse,uv); vec3 col=c.rgb;
+    if (wave>0.0) { vec3 b=(texture2D(tDiffuse,uv+vec2(0.006,0.0)*wave).rgb+texture2D(tDiffuse,uv-vec2(0.006,0.0)*wave).rgb+texture2D(tDiffuse,uv+vec2(0.0,0.004)*wave).rgb+texture2D(tDiffuse,uv-vec2(0.0,0.004)*wave).rgb)*0.25; col=mix(col,b,wave); }
     float l=dot(col,vec3(.299,.587,.114)); col=mix(vec3(l),col,sat);
     col=col*(1.0-lift)+lift*vec3(0.06,0.05,0.08);
     col+=warm*vec3(0.05,0.015,-0.04);
@@ -89,6 +92,7 @@ const GRADE = {
     float lm=dot(col,vec3(.299,.587,.114)); vec3 imp=lm>0.32?vec3(1.0,0.97,0.95):vec3(0.06,0.0,0.03); imp=mix(imp, vec3(0.9,0.05,0.12), step(0.12,lm)*step(lm,0.32)); col=mix(col,imp,mono);
     vec2 d=vUv-0.5; d.x*=0.5625; float v=1.0-dot(d,d)*vig*3.2; col*=clamp(v,0.0,1.0);
     col+=(h(vUv*vec2(1080.,1920.))-0.5)*grain;
+    if (wave>0.0) { float g=dot(col,vec3(.299,.587,.114)); col=mix(col, vec3(g)*vec3(0.95,0.92,1.08), 0.55*wave); col=mix(col, vec3(0.93,0.9,1.0), 0.45*wave*wave); }
     col=mix(col,vec3(0.0),fade);
     gl_FragColor=vec4(col,1.0); }`,
 };
@@ -149,7 +153,7 @@ export class Episode {
   initOverlay() {
     const o = document.createElement('div'); o.className = 'ov'; o.innerHTML = `
       <div class="card top"></div><div class="card mid"></div><div class="card fin"><div class="fen"></div><div class="fka"></div><div class="brand">KITO</div></div><div class="card phr"></div>
-      <canvas class="fxc" width="1080" height="1920"></canvas><div class="card ttl"><div class="t1"></div><div class="t2"></div><div class="t3"></div></div><div class="pill"><div class="pe"></div><div class="pk"></div></div>
+      <canvas class="fxc" width="1080" height="1920"></canvas><div class="card ttl"><div class="t1"></div><div class="t2"></div><div class="t3"></div><div class="site"></div></div><div class="pill"><div class="pe"></div><div class="pk"></div></div>
       <div class="cap"><div class="en"></div><div class="ka"></div></div><div class="flash"></div>`;
     if (this.src.theme) this.root.classList.add('theme-' + this.src.theme);
     o.querySelector('.brand').textContent = this.src.brand ?? 'KITO';
@@ -211,6 +215,7 @@ export class Episode {
       if (p.kind === 'inv' && t - p.t < (p.arg ?? 0.1)) st.mono = 1;
       if (p.kind === 'jolt' && t - p.t < 1.2) st.jolt.push([p.t, p.arg ?? 1]);
       if (p.kind === 'impact' && t - p.t < 0.45) st.impact.push([p.t, p.name, p.arg]);
+      if ((p.kind === 'hit' || p.kind === 'smear' || p.kind === 'puff') && t - p.t < (p.arg?.dur ?? (p.kind === 'puff' ? 0.6 : 0.3))) (st.wfx ??= []).push(p);
       if (p.kind === 'drive') { // car rolls from x0 to x1 (car's local +x), braking to a stop, with nose dive and rebound
         const [x0, x1] = p.name.split('>').map(Number), D = p.arg ?? 3, u = clamp((t - p.t) / D, 0, 1), dx = x1 - x0;
         const x = x0 + dx * (1 - (1 - u) * (1 - u)), dec = 2 * Math.abs(dx) / (D * D);
@@ -251,7 +256,7 @@ export class Episode {
       if (A.isToon) A.mesh.material.color.set(shot.tint ?? set.userData.toonTint ?? '#ffffff');
     }
     if (set.userData.setMood) set.userData.setMood(shot.mood ?? 0);
-    if (set.userData.update) set.userData.update(t);
+    if (set.userData.update) set.userData.update(t, shot, t - shot.t);
     // car interior mode
     const carObj = set.userData.car; if (carObj) SETS.setInterior(carObj, !!shot.interior, shot.glass);
     if (carObj?.userData.freshener) carObj.userData.freshener.rotation.z = Math.sin(t * 1.7) * 0.08;
@@ -294,7 +299,8 @@ export class Episode {
     this.grade.uniforms.time.value = t; this.grade.uniforms.warm.value = shot.warm ?? (shot.set === 'street' ? 0.6 : shot.set === 'office' ? 0.25 : 0);
     this.grade.uniforms.fade.value = phrC ? 0.93 : fin ? clamp((t - fin.t) / 0.6, 0, 0.62) : 0;
     this.grade.uniforms.sat.value = shot.sat ?? this.ep.look?.sat ?? 1.08;
-    this.grade.uniforms.mono.value = ps.mono; this.grade.uniforms.contrast.value = shot.contrast ?? this.ep.look?.contrast ?? 1;
+    this.grade.uniforms.mono.value = ps.mono;
+    { const u = t - shot.t; let w = 0; if (shot.dreamIn) w = Math.max(w, 1 - u / shot.dreamIn); if (shot.dreamOut) w = Math.max(w, (u - (shot.dur - shot.dreamOut)) / shot.dreamOut); this.grade.uniforms.wave.value = clamp(w, 0, 1); } this.grade.uniforms.contrast.value = shot.contrast ?? this.ep.look?.contrast ?? 1;
     const tc = shot.grade ? new THREE.Color(shot.grade) : null; this.grade.uniforms.tintK.value = tc ? (shot.gradeK ?? 1) : 0; if (tc) this.grade.uniforms.tint.value.set(tc.r, tc.g, tc.b);
     const ttl = this.cardAt(t, 'title'); if (ttl) this.grade.uniforms.fade.value = Math.max(this.grade.uniforms.fade.value, clamp((t - ttl.t) / 0.5, 0, 0.94));
     if (shot.fadeOut) this.grade.uniforms.fade.value = Math.max(this.grade.uniforms.fade.value, clamp((t - (shot.t + shot.dur - shot.fadeOut)) / shot.fadeOut, 0, 1));
@@ -360,7 +366,7 @@ export class Episode {
     };
     const ph = this.cardAt(t, 'phrases'), pe = this.cardPhr;
     if (!ph) { pe.style.opacity = 0; pe.dataset.k = ''; } else {
-      if (pe.dataset.k !== 'p' + ph.t) { pe.dataset.k = 'p' + ph.t; pe.innerHTML = `<div class="ph">${ph.en}</div><div class="phk">${ph.ka}</div>` + ph.items.map(([e, k]) => `<div class="it"><div class="ie">${e}</div><div class="ik">${k}</div></div>`).join(''); this.phrItems = [...pe.querySelectorAll('.it')]; }
+      if (pe.dataset.k !== 'p' + ph.t) { pe.dataset.k = 'p' + ph.t; pe.innerHTML = `<div class="ph">${ph.en}</div><div class="phk">${ph.ka}</div>` + ph.items.map(([e, k]) => `<div class="it"><div class="ie">${e}</div><div class="ik">${k}</div></div>`).join('') + ((ph.site ?? this.ep.site) ? `<div class="site">${ph.site ?? this.ep.site}</div>` : ''); this.phrItems = [...pe.querySelectorAll('.it')]; }
       pe.style.opacity = clamp((t - ph.t) / 0.35, 0, 1) * clamp((ph.t + ph.dur - t) / 0.3, 0, 1);
       this.phrItems.forEach((el, i) => { const a = clamp((t - ph.t - 0.35 - i * 0.22) / 0.3, 0, 1); el.style.opacity = a; el.style.transform = `translateY(${(1 - ease(a, 'out')) * 24}px)`; });
     }
@@ -375,7 +381,7 @@ export class Episode {
     }
     const tt = this.cardAt(t, 'title'), te = this.cardTtl;
     if (!tt) { te.style.opacity = 0; te.dataset.k = ''; } else {
-      if (te.dataset.k !== 't' + tt.t) { te.dataset.k = 't' + tt.t; te.querySelector('.t1').textContent = tt.en; te.querySelector('.t2').textContent = tt.sub ?? ''; te.querySelector('.t3').textContent = tt.ka ?? ''; }
+      if (te.dataset.k !== 't' + tt.t) { te.dataset.k = 't' + tt.t; te.querySelector('.t1').textContent = tt.en; te.querySelector('.t2').textContent = tt.sub ?? ''; te.querySelector('.t3').textContent = tt.ka ?? ''; te.querySelector('.site').textContent = tt.site ?? this.ep.site ?? ''; }
       const u = t - tt.t, fl = u < 0.6 ? (Math.sin(u * 70) > 0.2 || u > 0.45 ? 1 : 0.25) : 1; te.style.opacity = clamp(u / 0.15, 0, 1) * clamp((tt.t + tt.dur - t) / 0.3, 0, 1) * fl;
     }
   }
@@ -411,6 +417,45 @@ export class Episode {
       x.save(); x.globalAlpha = 1 - u; x.fillStyle = '#fff'; x.beginPath();
       for (let i = 0; i < 28; i++) { const a = i / 28 * Math.PI * 2, rr = i % 2 ? R * (0.35 + hs(i + t0) * 0.2) : R; x.lineTo(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr); }
       x.closePath(); x.fill(); x.globalAlpha = (1 - u) * 0.9; x.fillStyle = '#ff2f6a'; x.beginPath(); x.arc(cx, cy, R * 0.22, 0, 7); x.fill(); x.restore();
+    }
+    // fight fx anchored to an actor (anime-fight style): hit = spark ring + spikes + flecks, smear = motion arc in the
+    // fighter's colour, puff = dust at the feet. arg: { h (m above feet), dx (m to screen-right), r, a0, a1 (deg, 0 = right, 90 = down), size, col, dur, dir }
+    for (const p of ps.wfx ?? []) {
+      const A = this.actors[p.name]; if (!A?.group.visible) continue; const o = p.arg ?? {};
+      const cam = this.camera, right = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 0), up = new THREE.Vector3().setFromMatrixColumn(cam.matrixWorld, 1);
+      const wp = A.group.position.clone().add(right.clone().multiplyScalar(o.dx ?? 0)); wp.y += o.h ?? (p.kind === 'puff' ? 0.05 : 1.3);
+      const pr = q => { const v = q.clone().project(cam); return [(v.x + 1) / 2 * W, (1 - v.y) / 2 * H, v.z]; };
+      const [cx, cy, cz] = pr(wp); if (cz > 1) continue; const ppm = Math.abs(pr(wp.clone().add(up))[1] - cy);
+      const dur = o.dur ?? (p.kind === 'puff' ? 0.6 : 0.3), u = clamp((t - p.t) / dur, 0, 1), sz = (o.size ?? 1) * ppm;
+      x.save();
+      if (p.kind === 'hit') {
+        const R = sz * (0.18 + 0.45 * ease(u, 'out')), seed = p.t * 13.7;
+        x.globalAlpha = 1 - u * u; x.fillStyle = '#fff'; x.beginPath(); x.arc(cx, cy, R * 0.55 * (1 - u * 0.6), 0, 7); x.fill();
+        x.strokeStyle = '#fff'; x.lineWidth = Math.max(2, sz * 0.025 * (1 - u)); x.beginPath(); x.arc(cx, cy, R * 1.05, 0, 7); x.stroke();
+        x.fillStyle = o.col ?? '#ff3d6e'; x.globalAlpha = (1 - u) * 0.85; x.beginPath(); x.arc(cx, cy, R * 0.3 * (1 - u * 0.5), 0, 7); x.fill();
+        x.strokeStyle = '#fff'; x.globalAlpha = 1 - u;
+        for (let i = 0; i < 16; i++) { const a = hs(i + seed) * 6.283, r0 = R * (0.9 + hs(i * 3 + seed) * 0.3), r1 = r0 + sz * (0.12 + hs(i * 5 + seed) * 0.35) * (0.4 + u); x.lineWidth = 1.5 + hs(i + 7 + seed) * 3; x.beginPath(); x.moveTo(cx + Math.cos(a) * r0, cy + Math.sin(a) * r0); x.lineTo(cx + Math.cos(a) * r1, cy + Math.sin(a) * r1); x.stroke(); }
+        x.fillStyle = o.col ?? '#ff3d6e';
+        for (let i = 0; i < 10; i++) { const a = hs(i * 9 + seed) * 6.283, rr = R + sz * u * (0.3 + hs(i + seed) * 0.6); x.fillRect(cx + Math.cos(a) * rr, cy + Math.sin(a) * rr + u * u * sz * 0.2, 3 + hs(i + 2) * 4, 3 + hs(i + 3) * 4); }
+      } else if (p.kind === 'smear') {
+        const r = (o.r ?? 0.6) * ppm, a0 = (o.a0 ?? -60) * Math.PI / 180, a1 = (o.a1 ?? 60) * Math.PI / 180, sweep = ease(clamp(u * 2.2, 0, 1), 'out'), tail = ease(clamp(u * 1.6 - 0.45, 0, 1), 'in');
+        const aH = a0 + (a1 - a0) * sweep, aT = a0 + (a1 - a0) * tail, N = 26, w = (o.w ?? 0.16) * ppm;
+        if (Math.abs(aH - aT) > 0.01) {
+          x.globalAlpha = 0.95 * (1 - u * 0.5); x.fillStyle = o.col ?? '#ff3d6e'; x.beginPath();
+          for (let i = 0; i <= N; i++) { const a = aT + (aH - aT) * i / N, k = Math.sin(Math.PI * Math.pow(i / N, 0.7)); x.lineTo(cx + Math.cos(a) * (r + w * k * 0.5), cy + Math.sin(a) * (r + w * k * 0.5)); }
+          for (let i = N; i >= 0; i--) { const a = aT + (aH - aT) * i / N, k = Math.sin(Math.PI * Math.pow(i / N, 0.7)); x.lineTo(cx + Math.cos(a) * (r - w * k * 0.5), cy + Math.sin(a) * (r - w * k * 0.5)); }
+          x.closePath(); x.fill();
+          x.globalAlpha = 0.7 * (1 - u); x.strokeStyle = '#fff'; x.lineWidth = Math.max(1.5, w * 0.12); x.beginPath();
+          for (let i = 0; i <= N; i++) { const a = aT + (aH - aT) * i / N; x.lineTo(cx + Math.cos(a) * (r + w * 0.18), cy + Math.sin(a) * (r + w * 0.18)); } x.stroke();
+          for (let j = 1; j <= 2; j++) { x.globalAlpha = 0.35 * (1 - u) / j; x.strokeStyle = o.col ?? '#ff3d6e'; x.lineWidth = 2; x.beginPath(); for (let i = 0; i <= N; i++) { const a = aT + (aH - aT) * i / N; x.lineTo(cx + Math.cos(a) * (r - w * 0.6 * j), cy + Math.sin(a) * (r - w * 0.6 * j)); } x.stroke(); }
+        }
+      } else if (p.kind === 'puff') {
+        const dir = o.dir ?? 0, seed = p.t * 7.1;
+        for (let i = 0; i < 7; i++) { const k = (i - 3) / 3, rr = sz * (0.12 + 0.16 * ease(u, 'out')) * (0.6 + hs(i + seed) * 0.6);
+          const px = cx + (k * 0.35 + dir * 0.5 * ease(u, 'out') * (0.5 + hs(i * 2 + seed))) * sz * 0.8, py = cy - rr * 0.5 - u * sz * 0.08 * hs(i + 4 + seed);
+          x.globalAlpha = 0.5 * (1 - u); const gr = x.createRadialGradient(px, py, 0, px, py, rr); gr.addColorStop(0, i % 2 ? 'rgba(214,204,228,.9)' : 'rgba(170,160,188,.85)'); gr.addColorStop(0.55, i % 2 ? 'rgba(200,190,215,.55)' : 'rgba(150,140,170,.5)'); gr.addColorStop(1, 'rgba(150,140,170,0)'); x.fillStyle = gr; x.beginPath(); x.arc(px, py, rr, 0, 7); x.fill(); }
+      }
+      x.restore();
     }
     const bars = shot.bars ?? 0;
     if (bars > 0) { const bh = 170 * bars; x.fillStyle = '#000'; x.fillRect(0, 0, W, bh); x.fillRect(0, H - bh, W, bh); }

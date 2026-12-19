@@ -34,6 +34,13 @@ export const ANIME_POSES = {
   aHit: { ...A0, ra1: 120, ra2: 160, la1: 95, la2: 140, hand: 0, bend: -0.6, crouch: 0.05, rfx: -0.12, lfx: 0.25, lfy: 0.15 },
   aFly: { ...A0, ra1: 150, ra2: 175, la1: 130, la2: 160, bend: -0.3, rfx: 0.2, rfy: 0.25, lfx: 0.35, lfy: 0.15 },
   aDown: { ...A0, ra1: 150, ra2: 160, la1: 100, la2: 120, rfx: 0.05, lfx: 0.2, lfy: 0.12 },
+  // more fight poses (side-view combo fight)
+  aBlock: { ...A0, ...G, ra1: 48, ra2: 166, la1: 58, la2: 172, bend: -0.12, crouch: 0.18, stance: 0.24 },
+  aUpper: { ...A0, ...G, ra1: -55, ra2: -165, la1: 30, la2: -130, bend: -0.12, crouch: 0.05, rfx: -0.1, lfx: 0.14 },
+  aHighKick: { ...A0, ...G, bend: -0.55, lfx: 0.62, lfy: 1.28, rfx: -0.1, crouch: 0.02, la1: 60, la2: -60, ra1: 20, ra2: -140 },
+  aKnee: { ...A0, ...G, bend: 0.12, lfx: 0.2, lfy: 0.62, rfx: -0.08, crouch: 0.02 },
+  aLand: { ...A0, ra1: 60, ra2: 40, la1: -20, la2: -40, hand: 1, crouch: 0.55, bend: 0.4, stance: 0.3 },
+  aSlide: { ...A0, ...G, bend: -0.25, crouch: 0.3, stance: 0.34, rfx: -0.15, lfx: 0.2 },
   aPoint: { ...A0, ra1: 14, ra2: -40, la1: 82, la2: 86, hand: 2, bend: 0.06 },
   aArmsOut: { ...A0, ra1: 46, ra2: 62, la1: 46, la2: 62, bend: 0.05 },
   aChest: { ...A0, ra1: 22, ra2: -28, la1: 22, la2: -28, bend: -0.05, stance: 0.16, hand: 1 },

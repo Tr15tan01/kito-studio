@@ -320,6 +320,13 @@ export function buildCar(color = '#b3121f', opts = {}) {
     for (const s of g.userData.beams ?? []) s.intensity = on ? 38 : 0;
   };
   g.userData.setLights(!!opts.lightsOn);
+  // body types from the same shell: 'suv' (taller, raised, bigger wheels), 'hatch' (shorter), 'sedan' (default)
+  const TY = { suv: { b: [1.03, 1.17, 1.05], lift: 0.07, w: 1.12, wx: 1.03 }, hatch: { b: [0.86, 1.02, 0.99], lift: 0.01, w: 0.96, wx: 0.86 } }[opts.type];
+  if (TY) {
+    body.scale.set(...TY.b); body.position.y = TY.lift; g.userData.bodyLift = TY.lift;
+    for (const w of g.userData.wheels) { w.scale.setScalar(TY.w); w.position.x *= TY.wx; w.position.y = WY * TY.w; w.position.z *= TY.b[2]; }
+    sh.scale.set(TY.b[0], TY.b[2], 1);
+  }
   return g;
 }
 
@@ -329,5 +336,5 @@ export function poseCar(c, dist = 0, pitch = 0, roll = 0) {
   const b = c.userData.body; if (!b) return;
   b.position.set(0, 0, 0); b.rotation.set(roll, 0, -pitch);
   // pivot about the axle line so the body dips instead of rotating around the floor
-  b.position.y = Math.sin(Math.abs(pitch)) * 0.2; b.position.x = 0;
+  b.position.y = Math.sin(Math.abs(pitch)) * 0.2 + (c.userData.bodyLift ?? 0); b.position.x = 0;
 }

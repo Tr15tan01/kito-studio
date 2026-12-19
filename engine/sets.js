@@ -738,11 +738,15 @@ export function buildNight() {
   cross.position.set(0, 7, Z1 - 14); S.add(cross);
   const crossRoad = new THREE.Mesh(new THREE.PlaneGeometry(60, 12), M({ color: '#2a2936', roughness: 0.3, clearcoat: 1 })); crossRoad.rotation.x = -Math.PI / 2; crossRoad.position.set(0, 0.001, Z1 - 6); S.add(crossRoad);
   // parked cars along both curbs (the standoff zone z in [-5, 6] stays clear for the fight cameras)
-  const pcol = ['#1d2230', '#8a1424', '#d9dde3', '#2a4a7a', '#3b3b40', '#6b6f78', '#14161b', '#7a5a2a'];
+  const pcol = ['#1d2230', '#8a1424', '#d9dde3', '#2a4a7a', '#3b3b40', '#6b6f78', '#14161b', '#7a5a2a', '#f0f1f2', '#0f3b33'];
+  const ptype = ['sedan', 'suv', 'hatch', 'sedan', 'suv', 'sedan', 'hatch'];
+  const plate = () => { const L = 'ABCEHKMOPTXZ', c = () => L[Math.floor(r() * L.length)]; return c() + c() + '-' + String(100 + Math.floor(r() * 899)) + '-' + c() + c(); };
+  // night paint: neon and lamps must show up in the clear coat (the set's environment is dim)
+  const nightCar = (col, o) => { const c = car(col, { plate: plate(), ...o }); c.traverse(m => { const mm = m.material; for (const q of Array.isArray(mm) ? mm : mm ? [mm] : []) if (q.clearcoat !== undefined) q.envMapIntensity = (q.envMapIntensity ?? 1) * 4.5; }); return c; };
   let ci = 0;
   for (const [side, zs] of [[1, [9.5, 15.2, 21, -24, -31, -40, -48]], [-1, [12.5, 18.4, -11.2, -19, -29.5, -38, -52]]]) {
     for (const z of zs) {
-      const c = car(pcol[ci++ % pcol.length], { lightsOn: false }); c.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2; c.position.set(side * 2.15, 0, z); S.add(c);
+      const c = nightCar(pcol[ci % pcol.length], { lightsOn: false, type: ptype[ci % ptype.length] }); ci++; c.rotation.y = side > 0 ? Math.PI / 2 : -Math.PI / 2; c.position.set(side * 2.15, 0, z); S.add(c);
     }
   }
   // skyline towers above the rooftops, a starry strip of sky between the buildings
@@ -754,20 +758,37 @@ export function buildNight() {
   }
   skyT.material = new THREE.MeshBasicMaterial({ map: T.label(256, 2048, (x, W, H) => { const g = x.createLinearGradient(0, 0, W, 0); g.addColorStop(0, '#241a4a'); g.addColorStop(0.5, '#0b0a22'); g.addColorStop(1, '#241a4a'); x.fillStyle = g; x.fillRect(0, 0, W, H); const rr = T.rng(5); for (let i = 0; i < 500; i++) { x.fillStyle = `rgba(255,255,240,${rr() * 0.8})`; x.fillRect(rr() * W, rr() * H, 1.5, 1.5); } }).texture, fog: false, side: THREE.DoubleSide });
   skyT.scale.set(9, 1, 1); skyT.position.y = 62;
-  const cars = [];
-  for (let i = 0; i < 4; i++) {
-    const dir = i % 2 ? 1 : -1, g = car(['#c9ccd4', '#8a1424', '#1d2230', '#e0b020'][i], { lightsOn: true }); g.rotation.y = dir > 0 ? 0 : Math.PI;
-    const beam = new THREE.Mesh(new THREE.PlaneGeometry(7, 2.4), new THREE.MeshBasicMaterial({ map: glowTex('#fff1c8'), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: 0.45 }));
-    beam.rotation.set(-Math.PI / 2, 0, Math.PI / 2); beam.position.set(5.5, 0.02, 0); g.add(beam);
-    g.position.set(0, 0, Z1 - (dir > 0 ? 8 : 4)); S.add(g); cars.push({ g, dir, ph: i * 7.3, speed: 9 + i * 2 });
+  // moving cars: headlight beams + glow, tail-light glow and long wet-road reflections of both
+  const glowM = (col, op) => new THREE.MeshBasicMaterial({ map: glowTex(col), transparent: true, blending: THREE.AdditiveBlending, depthWrite: false, toneMapped: false, opacity: op });
+  const lit = (col, type) => {
+    const g = nightCar(col, { lightsOn: true, type });
+    const beam = new THREE.Mesh(new THREE.PlaneGeometry(8, 2.6), glowM('#fff1c8', 0.42)); beam.rotation.set(-Math.PI / 2, 0, Math.PI / 2); beam.position.set(6, 0.02, 0); g.add(beam);
+    for (const sz of [-1, 1]) {
+      const hl = new THREE.Mesh(new THREE.PlaneGeometry(0.9, 0.9), glowM('#fff6e0', 0.9)); hl.position.set(2.36, 0.68, sz * 0.62); hl.rotation.y = Math.PI / 2; g.add(hl);
+      const tl = new THREE.Mesh(new THREE.PlaneGeometry(0.8, 0.5), glowM('#ff2030', 0.8)); tl.position.set(-2.36, 0.86, sz * 0.62); tl.rotation.y = -Math.PI / 2; g.add(tl);
+      const rf = new THREE.Mesh(new THREE.PlaneGeometry(0.35, 3.2), glowM('#fff1c8', 0.28)); rf.rotation.x = -Math.PI / 2; rf.rotation.z = Math.PI / 2; rf.position.set(3.6, 0.015, sz * 0.62); g.add(rf);
+      const rr2 = new THREE.Mesh(new THREE.PlaneGeometry(0.3, 2.4), glowM('#ff2030', 0.3)); rr2.rotation.x = -Math.PI / 2; rr2.rotation.z = Math.PI / 2; rr2.position.set(-3.4, 0.015, sz * 0.62); g.add(rr2);
+    }
+    return g;
+  };
+  const cars = [], tcol = ['#c9ccd4', '#8a1424', '#1d2230', '#e0b020', '#f2f2f2', '#2a4a7a', '#14161b', '#6b6f78'], ttyp = ['sedan', 'suv', 'hatch', 'sedan', 'suv', 'sedan', 'hatch', 'suv'];
+  for (let i = 0; i < 8; i++) {
+    const dir = i % 2 ? 1 : -1, g = lit(tcol[i], ttyp[i]); g.rotation.y = dir > 0 ? 0 : Math.PI;
+    g.position.set(0, 0, Z1 - (dir > 0 ? 8.5 : 3.8)); S.add(g); cars.push({ g, dir, ph: i * 4.9 + (i % 3) * 1.7, speed: 8 + (i % 4) * 2.2 });
   }
+  // a car that drives down the street itself (shot key driveBy: { x, z0, speed, dir }), parked out of sight otherwise
+  const dv = lit('#d9dde3', 'sedan'); dv.visible = false; S.add(dv);
   // light: dark blue night + mood lights
   const hemi = new THREE.HemisphereLight('#5560b0', '#1a1020', 0.9); S.add(hemi);
   const moon = new THREE.DirectionalLight('#8090ff', 0.6); moon.position.set(-6, 14, 8); S.add(moon);
   const red = new THREE.DirectionalLight('#ff2440', 0); red.position.set(0, 3, -12); S.add(red);
   S.fog = new THREE.Fog('#1a1430', 14, 75);
   U.bg = '#0d0a1c'; U.exposure = 1.0; U.toonTint = '#d9d4f2';
-  U.update = t => { for (const c of cars) { const u = ((t * c.speed + c.ph * 10) % 80) - 40; c.g.position.x = c.dir * u; } };
+  U.update = (t, shot, lt) => {
+    for (const c of cars) { const u = ((t * c.speed + c.ph * 10) % 80) - 40; c.g.position.x = c.dir * u; }
+    const d = shot?.driveBy;
+    if (d) { const dir = d.dir ?? 1; dv.position.set(d.x ?? -1.6, 0, (d.z0 ?? -40) + dir * (d.speed ?? 11) * lt); dv.rotation.y = dir > 0 ? -Math.PI / 2 : Math.PI / 2; dv.visible = true; } else dv.visible = false;
+  };
   U.setMood = k => {
     if (U._mood === k) return; U._mood = k;
     for (const l of U.lamps) { if (l.isLight) l.intensity = 9 * (1 - 0.8 * k); else if (l.opacity !== undefined && l.transparent) l.opacity = 0.5 * (1 - 0.7 * k); else l.color?.set(k > 0.5 ? '#ff9a6a' : '#ffd59a'); }

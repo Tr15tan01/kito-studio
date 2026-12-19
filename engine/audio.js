@@ -223,6 +223,23 @@ function scheduleMood(ctx, out, mood, t0, t1, at, from, intensity = 1, ep0 = 0) 
       }
       for (let e = 0; e < 6; e++) { const tt = t + r() * bar; if (tt >= t0 && ok(tt)) I.snap(ctx, out, S(tt), 0.012); } // vinyl crackle
     }
+  } else if (mood === 'chill' || mood === 'chillSoft') { // warm, mellow lo-fi: maj7 chords, soft keys melody, lazy swung beat, 76 bpm
+    const beat = 60 / 76, bar = beat * 4, soft = mood === 'chillSoft', iv = intensity, b0 = Math.floor(t0 / bar);
+    const CH = [['F1', ['F3', 'A3', 'C4', 'E4', 'G4']], ['E1', ['E3', 'G3', 'B3', 'D4']], ['D1', ['D3', 'F3', 'A3', 'C4', 'E4']], ['C1', ['C3', 'E3', 'G3', 'B3', 'D4']]];
+    const MEL = [['E5', 0, 'D5', 1, 'C5', 1.5, 'A4', 2.5], ['B4', 0.5, 'D5', 1.5, 'G4', 3], ['A4', 0, 'C5', 1, 'E5', 2, 'D5', 3], ['G4', 0.5, 'E4', 1.5, 'D4', 2.5]];
+    for (let t = b0 * bar, b = b0; t < t1; t += bar, b++) {
+      if (t + bar <= t0) continue;
+      const [root, ch] = CH[b % 4];
+      for (const k of [0, 2.5]) { const tt = t + k * beat; if (tt >= t0 && ok(tt)) I.keys(ctx, out, S(tt), ch.map(NOTE), k ? beat * 1.5 : beat * 2.6, (k ? 0.04 : 0.06) * iv); }
+      const m = MEL[b % 4]; if (b % 8 >= 4 || !soft) for (let i = 0; i < m.length; i += 2) { const tt = t + m[i + 1] * beat + (m[i + 1] % 1 ? beat * 0.08 : 0); if (tt >= t0 && ok(tt)) I.glock(ctx, out, S(tt), NOTE(m[i]), 1.1, 0.045 * iv); }
+      for (const [k, d] of [[0, 1.6], [2.5, 1.2]]) { const tt = t + k * beat; if (tt >= t0 && ok(tt)) I.bass(ctx, out, S(tt), NOTE(root) * 2, d, 0.2 * iv); }
+      if (!soft) {
+        for (const k of [0, 2.25]) { const tt = t + k * beat; if (tt >= t0 && ok(tt)) I.thump(ctx, out, S(tt), 0.3 * iv, 52); }
+        for (const k of [1, 3]) { const tt = t + k * beat + 0.03; if (tt >= t0 && ok(tt)) I.snap(ctx, out, S(tt), 0.05 * iv); }
+        for (let e = 0; e < 8; e++) { const tt = t + e * beat / 2 + (e % 2 ? beat * 0.12 : 0); if (tt >= t0 && ok(tt)) I.shaker(ctx, out, S(tt), (e % 2 ? 0.012 : 0.02) * iv); }
+      }
+      for (let e = 0; e < 5; e++) { const tt = t + r() * bar; if (tt >= t0 && ok(tt)) I.snap(ctx, out, S(tt), 0.008); } // vinyl crackle
+    }
   } else if (mood === 'riser') { // build into the fantasy: rising noise + pitch + heartbeat
     const ts = Math.max(t0, from), d = Math.max(0.3, t1 - ts);
     if (t1 > ts) {
