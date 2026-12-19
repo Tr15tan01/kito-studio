@@ -316,7 +316,7 @@ export default {
       fx: [[0, 'card:title'], [0.05, 'sfx:tzzt'], [2.4, 'music:button']] },
     { dur: 5.6, set: 'night', ...NIGHT, rain: 0.3, hide: ['alto', 'dre', 'mook', 'tiny'],
       cam: { p: [0, 1.6, 8], p2: [0, 1.6, 6], l: [0, 2.2, -20], fov: 40 },
-      fx: [[0, 'card:phr1'], [0.2, 'music:chillSoft', 0.8]] },
+      fx: [[0, 'card:phr1'], [0.2, 'music:chill', 1.0]] },
     { dur: 5.6, set: 'night', ...NIGHT, rain: 0.3, hide: ['alto', 'dre', 'mook', 'tiny'],
       cam: { p: [0, 1.6, 6], p2: [0, 1.6, 4], l: [0, 2.2, -20], fov: 40 },
       fx: [[0, 'card:phr2']] },
