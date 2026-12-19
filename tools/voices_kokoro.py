@@ -10,7 +10,9 @@ VOICE = {}
 for f in glob.glob(f'{HERE}/../characters/*.js'):
     src = open(f).read(); m = re.search(r"voice:\s*\{([^}]*)\}", src)
     if not m: continue
-    body = m.group(1); g = lambda k, d=None: (re.search(k + r"\s*:\s*'?([\w.+]+)'?", body) or [None, d])[1]
+    body = m.group(1)
+    if 'ref:' in body: continue   # this speaker uses Chatterbox (tools/voices_chatterbox.py)
+    g = lambda k, d=None: (re.search(k + r"\s*:\s*'?([\w.+]+)'?", body) or [None, d])[1]
     VOICE['narr' if os.path.basename(f) == 'narrator.js' else os.path.basename(f)[:-3]] = (g('kokoro'), float(g('speed', 1)), float(g('pause', 0)))
 k = Kokoro(f'{HERE}/kokoro/kokoro-v1.0.onnx', f'{HERE}/kokoro/voices-v1.0.bin')
 def style(v):
@@ -20,11 +22,12 @@ def trim(a, thr=0.02, win=480):
     n = len(a) // win; r = np.sqrt((a[:n * win].reshape(n, win) ** 2).mean(1)); i = np.where(r > thr)[0]
     return a[max(0, i[0] * win - 240):(i[-1] + 1) * win + 600] if len(i) else a
 lines = json.load(open(f'{EP}/lines.json')); mf = f'{EP}/voice/manifest.json'
-man = json.load(open(mf)) if ONLY and os.path.exists(mf) else {}
+man = json.load(open(mf)) if os.path.exists(mf) else {}
 os.makedirs(f'{EP}/voice', exist_ok=True)
 for row in lines:
     lid, who, text = row[0], row[1], row[2]
     if ONLY and lid not in ONLY: continue
+    if who not in VOICE: continue
     v, sp, pause = VOICE[who]
     if len(row) > 4: sp = row[4]
     lang = 'en-gb' if v.startswith('b') else 'en-us'

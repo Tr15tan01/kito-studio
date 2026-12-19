@@ -7,3 +7,5 @@ dist/
 *.wav
 frames*/
 *.zip
+tools/cbvenv/
+episodes/**/voice/_*.wav
