@@ -29,6 +29,7 @@ export const POSES2D = {
   phoneEarDesk: { ra1: 120, ra2: -125, la1: 14, la2: -85, phone: 1 },
   phoneLook: { ra1: 10, ra2: -140, la1: 12, la2: -70, phone: 1, phoneFace: 1 },
   phoneLap: { ra1: 8, ra2: -60, la1: 18, la2: -118, phone: 1, phoneFace: 1 },
+  handsOnHead: { sit: 0, ra1: 125, ra2: -131, la1: 125, la2: -131 },   // despair: both hands on the head
   forehead: { ra1: 120, ra2: -110, la1: 14, la2: -85 },
   armsCrossed: { ra1: 12, ra2: -112, la1: 12, la2: -118 },
   holdMug: { ra1: 14, ra2: -128, la1: 10, la2: -112, mug: 1 },
@@ -42,7 +43,7 @@ export const POSES2D = {
   pointSelf: { ra1: 12, ra2: -150, la1: 22, la2: -60 },
 };
 Object.assign(POSES2D, ANIME_POSES);
-export const DEF2D = { ...ANIME_DEF, walk: 0, nudge: 0, ra1: 8, ra2: 4, la1: 8, la2: 4, phone: 0, phoneFace: 0, papers: 0, fist: 0, sweat: 0, sparkle: 0, mug: 0, pillow: 0, blanket: 0, brow1: 0, eyeL: 1, eyeR: 1, speak: 0, page: 0 };
+export const DEF2D = { ...ANIME_DEF, walk: 0, nudge: 0, tears: 0, ra1: 8, ra2: 4, la1: 8, la2: 4, phone: 0, phoneFace: 0, papers: 0, fist: 0, sweat: 0, sparkle: 0, mug: 0, pillow: 0, blanket: 0, brow1: 0, eyeL: 1, eyeR: 1, speak: 0, page: 0 };
 
 export class Toon {
   constructor(spec) {
@@ -367,7 +368,7 @@ export class Toon {
     // ---------------- nose (small curve)
     x.strokeStyle = OL; x.lineWidth = 7; x.beginPath(); x.arc(fx * 1.15 + R * 0.02, R * 0.17 + fy, R * 0.07, -0.3, 1.9); x.stroke();
     // ---------------- mouth
-    const talk = this.talk, mo = clamp(p.jaw + talk * 0.8, 0, 1.2);
+    const talk = this.talk, mo = clamp(p.jaw + talk * 0.8, 0, 2.4);
     const my = (s.mustache ? R * 0.5 : R * 0.42) + fy, mx = fx * 1.05;
     const mw = R * (0.16 + Math.max(0, p.smile) * 0.12);
     if (mo > 0.12) {
@@ -392,6 +393,14 @@ export class Toon {
       }
     }
     if (s.beard) { x.strokeStyle = s.beard; x.lineWidth = 14; x.beginPath(); x.arc(mx, R * 0.2, R * 0.55, 0.55, Math.PI - 0.55); x.stroke(); }
+    // ---------------- tears (two streams down the cheeks)
+    if ((p.tears ?? 0) > 0.3) {
+      for (const sx of [-1, 1]) {
+        const cx = sx * ex + fx, cy = ey + R * 0.12;
+        x.beginPath(); x.moveTo(cx - R * 0.03, cy); x.quadraticCurveTo(cx + sx * R * 0.06, cy + R * 0.35, cx + sx * R * 0.02, cy + R * 0.62);
+        x.strokeStyle = OL; x.lineWidth = 30; x.stroke(); x.strokeStyle = '#8fd3ff'; x.lineWidth = 18; x.stroke();
+      }
+    }
     // ---------------- sweat drop
     if (p.sweat > 0.3) {
       const dx = R * 0.68, dy = -R * 0.38 + Math.sin(t * 3) * 3;
